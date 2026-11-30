@@ -53,10 +53,6 @@ SOLUTIONS_DEGREE = [
 
 FILE_DATABASE_REFERENCE_VARIANTS = "tests/data/databases/database_reference/database_reference_variants.vcf"
 
-FILE_DATABASE_OLIGOS_AI = "tests/data/databases/database_oligos_tsv/database_oligos_ai.tsv"
-FILE_TABLE_HITS_BLAST_AI = "tests/data/table_hits/table_hits_blast_ai.tsv"
-FILE_TABLE_HITS_BOWTIE_AI = "tests/data/table_hits/table_hits_bowtie_ai.tsv"
-
 
 ############################################
 # Tests
