@@ -1131,8 +1131,7 @@ class TargetProbeDesigner:
         """
         isoform_consensus_scorer = IsoformConsensusScorer(score_weight=isoform_consensus_score["weight"])
         oligos_scoring = OligoScoring(scorers=[isoform_consensus_scorer])
-        # ascending=False: higher aggregate (isoform) scores win.
-        set_scoring = AverageSetScoring(ascending=False)
+        set_scoring = AverageSetScoring(ascending=True)
 
         base_log_parameters({"Set Selection": "Independent Sets"})
         oligoset_generator = IndependentSetsOligoSelection(
@@ -1388,6 +1387,8 @@ def _preprocess_config(config_validated: HcrProbeDesignerConfig) -> dict[str, An
     list of target regions. If no gene list is provided, all regions in the input
     FASTA files are used.
 
+    Lastly, it inserts the parameters from required_parameters into the correct sections.
+
     :param config_validated: Validated pipeline configuration (pydantic model).
     :type config_validated: HcrProbeDesignerConfig
     :return: The configuration converted to a dict, updated with the prepared settings.
@@ -1396,22 +1397,32 @@ def _preprocess_config(config_validated: HcrProbeDesignerConfig) -> dict[str, An
 
     config = config_validated.model_dump()
 
+    # inline the required parameters into the correct position in the config dict
+    required_parameters = config["required_parameters"]
+    config["target_probes"]["oligo_generation"]["file_region_ids"] = required_parameters["targets"]
+    config["target_probes"]["oligo_generation"]["files_fasta_probe_database"] = required_parameters[
+        "target_genome"
+    ]
+    config["target_probes"]["specificity_filters"]["specificity_blastn_filter"][
+        "files_fasta_reference_database"
+    ] = required_parameters["reference_genome"]
+
     # Resolve Tm table names and blank disabled chem/salt corrections to None so
     # downstream filters treat None as "no correction" without checking the flag.
     for section in ["target_probes"]:
-        config[section]["global_parameters"]["Tm_parameters"] = preprocess_tm_parameters(
-            config[section]["global_parameters"]["Tm_parameters"]
+        config[section]["Tm_parameters"]["Tm_NN_parameters"] = preprocess_tm_parameters(
+            config[section]["Tm_parameters"]["Tm_NN_parameters"]
         )
         for correction in ["Tm_chem_correction_parameters", "Tm_salt_correction_parameters"]:
-            correction_cfg = config[section]["global_parameters"][correction]
+            correction_cfg = config[section]["Tm_parameters"][correction]
             if not correction_cfg["enabled"]:
                 correction_cfg["parameters"] = None
 
-    target_probe_Tm_parameters = config["target_probes"]["global_parameters"]["Tm_parameters"]
-    target_probe_Tm_chem_correction_parameters = config["target_probes"]["global_parameters"][
+    target_probe_Tm_parameters = config["target_probes"]["Tm_parameters"]["Tm_NN_parameters"]
+    target_probe_Tm_chem_correction_parameters = config["target_probes"]["Tm_parameters"][
         "Tm_chem_correction_parameters"
     ]["parameters"]
-    target_probe_Tm_salt_correction_parameters = config["target_probes"]["global_parameters"][
+    target_probe_Tm_salt_correction_parameters = config["target_probes"]["Tm_parameters"][
         "Tm_salt_correction_parameters"
     ]["parameters"]
 

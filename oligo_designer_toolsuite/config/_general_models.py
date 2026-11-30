@@ -5,6 +5,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    HttpUrl,
     NonNegativeInt,
     NonPositiveInt,
     PositiveInt,
@@ -12,6 +13,36 @@ from pydantic import (
     model_validator,
 )
 from typing_extensions import Self
+
+from oligo_designer_toolsuite.config._types import (
+    FilesFastaDatabaseT,
+    FilesFastaReferenceDatabaseT,
+    RegionListT,
+)
+
+# High-level descriptions of the config sections, shown as the section's help text in the form.
+REQUIRED_PARAMETERS_DESC = (
+    "Parameters required for target probe generation. The reference genome is reused for all "
+    "specificity filters for all probes."
+)
+OLIGO_GENERATION_DESC = "Parameters that determine length and spacing of the probes."
+PROPERTY_FILTERS_DESC = (
+    "Parameters for filters that depend on properties of the filters (e.g., melting temperature)."
+)
+SPECIFICITY_FILTERS_DESC = "Parameters for filters that test the specificity of the probes."
+PROBE_SET_SELECTION_DESC = (
+    "Parameters for selecting multiple probe sets per gene (size, spacing, scoring, diversification)."
+)
+TM_PARAMETERS_DESC = (
+    "Parameters for melting temperature computation that are reused for different filtering and "
+    "scoring methods."
+)
+CODEBOOK_DESC = "Parameters that determine the codebook generation or loading."
+READOUT_PROBE_TABLE_DESC = "Parameters that determine the readout probe table generation or loading."
+INITIATOR_TABLE_DESC = "Parameters that determine the initiator table generation or loading."
+FORWARD_PRIMER_DESC = "Parameters that determine the forward primer generation or loading."
+REVERSE_PRIMER_DESC = "Parameters that determine the reverse primer generation or loading."
+SCHEMA_VERSION_DESC = "Config file format version, do not edit"
 
 
 class General(BaseModel):
@@ -23,6 +54,14 @@ class General(BaseModel):
     write_intermediate_steps: bool = Field(
         description="if true, writes the oligo sequences after each step of the pipeline into a csv file",
     )
+
+
+class RequiredParameters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    targets: RegionListT
+    target_genome: FilesFastaDatabaseT
+    reference_genome: FilesFastaReferenceDatabaseT
 
 
 class HomopolymericRunThreshold(BaseModel):
@@ -43,6 +82,10 @@ class HomopolymericRunThreshold(BaseModel):
         default=None,
         description=" Minimum run length per base to count as homopolymeric. Oligos with longer runs are rejected.",
     )
+
+    @model_serializer
+    def serialize(self) -> dict:
+        return {key: value for key, value in self.__dict__.items() if value is not None}
 
 
 class BaseProbabilities(BaseModel):
@@ -177,7 +220,7 @@ class BlastnSearchParameters(BaseModel):
         serialization_alias="-soft_masking",
         description="Apply filtering locations as soft masks (i.e., only for finding initial matches).",
     )
-    lcase_masking: Literal[""] | None = Field(
+    lcase_masking: bool | None = Field(
         default=None,
         validation_alias=AliasChoices("-lcase_masking", "lcase_masking"),
         serialization_alias="-lcase_masking",
@@ -250,7 +293,7 @@ class BlastnSearchParameters(BaseModel):
         gt=0,
         lt=0.5,
     )
-    subject_besthit: Literal[""] | None = Field(
+    subject_besthit: bool | None = Field(
         default=None,
         validation_alias=AliasChoices("-subject_besthit", "subject_besthit"),
         serialization_alias="-subject_besthit",
@@ -308,7 +351,7 @@ class BlastnSearchParameters(BaseModel):
         serialization_alias="-xdrop_gap_final",
         description="X-dropoff value (in bits) for final gapped alignment.",
     )
-    no_greedy: Literal[""] | None = Field(
+    no_greedy: bool | None = Field(
         default=None,
         validation_alias=AliasChoices("-no_greedy", "no_greedy"),
         serialization_alias="-no_greedy",
@@ -320,7 +363,7 @@ class BlastnSearchParameters(BaseModel):
         serialization_alias="-min_raw_gapped_score",
         description="Minimum raw gapped score to keep an alignment in the preliminary gapped and trace-back stages. Normally set based upon expect value.",
     )
-    ungapped: Literal[""] | None = Field(
+    ungapped: bool | None = Field(
         default=None,
         validation_alias=AliasChoices("-ungapped", "ungapped"),
         serialization_alias="-ungapped",
@@ -346,43 +389,57 @@ class BlastnSearchParameters(BaseModel):
 
     @model_serializer
     def serialize(self) -> dict:
-        return {
-            self.__class__.model_fields[name].serialization_alias or name: value
-            for name, value in self.__dict__.items()
-            if value is not None
-        }
+        parameters = {}
+        # - parameters that have a string/numeric value are always included (3. if/else branch)
+        # - flags can be enabled with True and disabled with None default or if set to False,
+        #   so we need to check for that. They don't have any value such as other parameters,
+        #   so their value is set to "". The reason they are set up as bool is that it's easier
+        #   that way to render them in ODT-Cloud. (2. if/else branch)
+        # - soft_masking is a parameter that expects True/False, so we need to keep if no matter
+        #   if True/False (1. if/else branch)
+        for name, value in self.__dict__.items():
+            final_parameter_name = self.__class__.model_fields[name].serialization_alias or name
+            if final_parameter_name == "-soft_masking" and value is not None:
+                parameters[final_parameter_name] = str(value).lower()  # BLAST uses lower case boolean
+            elif isinstance(value, bool):
+                if value:
+                    parameters[final_parameter_name] = (
+                        ""  # a flag just needs to be present but doesn't have a value
+                    )
+            else:
+                if value is not None:
+                    parameters[final_parameter_name] = value
+        return parameters
 
 
-class BlastnHitParameters(BaseModel):
+class BlastnHitParametersCoverage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    coverage: float | None = Field(
-        default=None,
+    hit_criterion: Literal["coverage"]
+
+    value: float = Field(
         ge=0,
         le=100,
         description="Coverage in %, alternatively, min_alignment_length can be used",
     )
-    min_alignment_length: NonNegativeInt | None = Field(
-        default=None,
+
+
+class BlastnHitParametersMinAlignmentLength(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    hit_criterion: Literal["min_alignment_length"]
+
+    value: NonNegativeInt = Field(
         description="Number of nucleotides for alignment, alternatively, coverage can be used",
     )
 
-    @model_validator(mode="after")
-    def _check_mutually_exclusive(self) -> Self:
-        if (self.coverage is None) == (self.min_alignment_length is None):
-            raise ValueError("Exactly one of 'coverage' or 'min_alignment_length' must be set.")
-        return self
 
-    @model_serializer
-    def serialize(self) -> dict:
-        return {
-            self.__class__.model_fields[name].serialization_alias or name: value
-            for name, value in self.__dict__.items()
-            if value is not None
-        }
+BlastnHitParameters = Annotated[
+    BlastnHitParametersCoverage | BlastnHitParametersMinAlignmentLength, Field(discriminator="hit_criterion")
+]
 
 
-class TmParameters(BaseModel):
+class TmNNParameters(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     check: bool = Field(default=True, description="Checks if the sequence is valid for the given method.")
@@ -403,54 +460,43 @@ class TmParameters(BaseModel):
         description="Is the sequence self-complementary? If 'True' the primer is thought binding to itself, thus dnac2 is not considered.",
     )
     nn_table: Literal["DNA_NN1", "DNA_NN2", "DNA_NN3", "DNA_NN4"] | None = Field(
-        default=None, description="Thermodynamic NN values."
+        description="Thermodynamic NN values."
     )
     tmm_table: Literal["DNA_TMM1"] | None = Field(
         default=None, description="Thermodynamic values for terminal mismatches."
     )
     imm_table: Literal["DNA_IMM1"] | None = Field(
-        default=None,
         description="Thermodynamic values for internal mismatches, may include insosine mismatches.",
     )
-    de_table: Literal["DNA_DE1"] | None = Field(
-        default=None, description="Thermodynamic values for dangling ends."
-    )
-    dnac1: NonNegativeInt = Field(
-        default=25, description="Concentration of the higher concentrated strand [nM]."
-    )
-    dnac2: NonNegativeInt = Field(
-        default=25, description="Concentration of the lower concentrated strand [nM]."
-    )
+    de_table: Literal["DNA_DE1"] | None = Field(description="Thermodynamic values for dangling ends.")
+    dnac1: NonNegativeInt = Field(description="Concentration of the higher concentrated strand [nM].")
+    dnac2: NonNegativeInt = Field(description="Concentration of the lower concentrated strand [nM].")
     saltcorr: NonNegativeInt = Field(
-        default=5,
         ge=0,
         le=7,
         description="Salt correction method, see Bio.SeqUtils.MeltingTemp.salt_correction.",
     )
-    Na: NonNegativeInt = Field(default=50, description="Concentration of the ions [mM].")
-    K: NonNegativeInt = Field(default=0, description="Concentration of the ions [mM].")
-    Tris: NonNegativeInt = Field(default=0, description="Concentration of the ions [mM].")
-    Mg: NonNegativeInt = Field(default=0, description="Concentration of the ions [mM].")
-    dNTPs: NonNegativeInt = Field(default=0, description="Concentration of the ions [mM].")
+    Na: NonNegativeInt = Field(description="Concentration of the ions [mM].")
+    K: NonNegativeInt = Field(description="Concentration of the ions [mM].")
+    Tris: NonNegativeInt = Field(description="Concentration of the ions [mM].")
+    Mg: NonNegativeInt = Field(description="Concentration of the ions [mM].")
+    dNTPs: NonNegativeInt = Field(description="Concentration of the ions [mM].")
 
 
 class TmChemCorrectionParametersDetails(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # defaults are from Bio.SeqUtils.MeltingTemp.chem_correction
-    DMSO: float = Field(default=0, ge=0, le=100, description="Percent DMSO")
-    DMSOfactor: float = Field(default=0.75, description="How much Tm should decrease per percent DMSO")
-    fmd: float = Field(
-        default=0, description="Formamide concentration in %(fmdmethod=1) or molar (fmdmethod=2)."
-    )
-    fmdfactor: float = Field(default=0.65, description="How much Tm should decrease per percent formamide")
+    DMSO: float = Field(ge=0, le=100, description="Percent DMSO")
+    DMSOfactor: float = Field(description="How much Tm should decrease per percent DMSO")
+    fmd: float = Field(description="Formamide concentration in %(fmdmethod=1) or molar (fmdmethod=2).")
+    fmdfactor: float = Field(description="How much Tm should decrease per percent formamide")
     fmdmethod: int = Field(
-        default=1,
         ge=1,
         le=2,
         description="Tm = Tm - factor(%formamide) (Default); Tm = Tm + (0.453(f(GC)) - 2.88) x [formamide]",
     )
-    GC: float | None = Field(default=None, ge=0, le=100, description="GC content in percent.")
+    GC: float | None = Field(ge=0, le=100, description="GC content in percent.")
 
     @model_validator(mode="after")
     def _check_fmd_vs_method(self) -> Self:
@@ -481,9 +527,8 @@ class TmChemCorrectionParametersEnabled(BaseModel):
 
     enabled: Literal[True] = Field(
         description="Should chem correction be used in the calculation of the melting temperature?",
-        default=True,
     )
-    parameters: TmChemCorrectionParametersDetails = TmChemCorrectionParametersDetails()
+    parameters: TmChemCorrectionParametersDetails
 
 
 class TmChemCorrectionParametersDisabled(BaseModel):
@@ -491,7 +536,6 @@ class TmChemCorrectionParametersDisabled(BaseModel):
 
     enabled: Literal[False] = Field(
         description="Should chem correction be used in the calculation of the melting temperature?",
-        default=False,
     )
 
 
@@ -503,13 +547,12 @@ TmChemCorrectionParameters = Annotated[
 class TmSaltCorrectionParametersDetails(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    Na: NonNegativeInt = Field(default=0, description="[mM] of ion")
-    K: NonNegativeInt = Field(default=0, description="[mM] of ion")
-    Tris: NonNegativeInt = Field(default=0, description="[mM] of ion")
-    Mg: NonNegativeInt = Field(default=0, description="[mM] of ion")
-    dNTPs: NonNegativeInt = Field(default=0, description="[mM] of ion")
+    Na: NonNegativeInt = Field(description="[mM] of ion")
+    K: NonNegativeInt = Field(description="[mM] of ion")
+    Tris: NonNegativeInt = Field(description="[mM] of ion")
+    Mg: NonNegativeInt = Field(description="[mM] of ion")
+    dNTPs: NonNegativeInt = Field(description="[mM] of ion")
     method: PositiveInt = Field(
-        default=1,
         ge=1,
         le=7,
         description="Correction method to be applied. Methods 1-4 correct Tm, method 5 corrects deltaS, methods 6 and 7 correct 1/Tm.",
@@ -521,9 +564,8 @@ class TmSaltCorrectionParametersEnabled(BaseModel):
 
     enabled: Literal[True] = Field(
         description="Should salt correction be used in the calculation of the melting temperature?",
-        default=True,
     )
-    parameters: TmSaltCorrectionParametersDetails = TmSaltCorrectionParametersDetails()
+    parameters: TmSaltCorrectionParametersDetails
 
 
 class TmSaltCorrectionParametersDisabled(BaseModel):
@@ -531,10 +573,23 @@ class TmSaltCorrectionParametersDisabled(BaseModel):
 
     enabled: Literal[False] = Field(
         description="Should salt correction be used in the calculation of the melting temperature?",
-        default=False,
     )
 
 
 TmSaltCorrectionParameters = Annotated[
     TmSaltCorrectionParametersEnabled | TmSaltCorrectionParametersDisabled, Field(discriminator="enabled")
 ]
+
+
+class ProtocolMetadata(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    protocol: Literal["Cycle-HCR", "HCR", "MERFISH", "Oligo-Seq", "Scrinshot", "SeqFish+"] = Field(
+        description="Name of the protocol for which oligos are designed."
+    )
+    source_default_parameters: HttpUrl = Field(
+        description="Link to the paper from which the default parameters are taken."
+    )
+    name_default_parameters: str = Field(
+        description="Name of the source of the default parameters, e.g. the first author of the paper."
+    )
