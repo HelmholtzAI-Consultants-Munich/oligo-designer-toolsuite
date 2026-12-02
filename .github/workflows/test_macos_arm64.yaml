@@ -47,7 +47,7 @@ jobs:
       max-parallel: 6
 
       matrix:
-        os: [macos-14]
+        os: [macos-latest]
         python-version: ${{ fromJSON(needs.matrix.outputs.python-versions) }}
 
     defaults:
