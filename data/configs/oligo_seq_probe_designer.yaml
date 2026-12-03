@@ -40,7 +40,11 @@ target_probes:
 
     homopolymeric_runs_filter:
       enabled: true
-      homopolymeric_base_n: {"A": 6, "T": 6, "C": 6, "G": 6}
+      homopolymeric_base_n:
+        "A": 6
+        "T": 6
+        "C": 6
+        "G": 6
 
     GC_content_filter:
       enabled: true
@@ -50,7 +54,11 @@ target_probes:
     prohibited_sequences_filter:
       enabled: true
       prohibited_sequences: ["TCT", "CTC"]
-      kmer_abundance_threshold: {3: 0.0469, 4: 0.0117, 5: 0.0029, 6: 0.00073}
+      kmer_abundance_threshold:
+        3: 0.0469
+        4: 0.0117
+        5: 0.0029
+        6: 0.00073
 
     self_complementarity_filter:
       enabled: true
@@ -73,14 +81,22 @@ target_probes:
 
     specificity_blastn_filter:
       enabled: true
-      blastn_search_parameters: {"-task": "blastn", "-perc_identity": 80, "-strand": "minus", "-word_size": 10}
+      blastn_search_parameters:
+        "-task": "blastn"
+        "-perc_identity": 80
+        "-strand": "minus"
+        "-word_size": 10
       blastn_hit_parameters:
         hit_criterion: "coverage"
         value: 50
 
     cross_hybridization_blastn_filter:
       enabled: true
-      blastn_search_parameters: {"-task": "blastn", "-perc_identity": 80, "-strand": "minus", "-word_size": 10}
+      blastn_search_parameters:
+        "-task": "blastn"
+        "-perc_identity": 80
+        "-strand": "minus"
+        "-word_size": 10
       blastn_hit_parameters:
         hit_criterion: "coverage"
         value: 50

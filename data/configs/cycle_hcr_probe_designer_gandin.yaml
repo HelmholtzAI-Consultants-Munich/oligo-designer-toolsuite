@@ -35,7 +35,11 @@ target_probes:
 
     homopolymeric_runs_filter:
       enabled: true
-      homopolymeric_base_n: {"A": 6, "T": 6, "C": 6, "G": 6}
+      homopolymeric_base_n:
+        "A": 6
+        "T": 6
+        "C": 6
+        "G": 6
 
     GC_content_filter:
       enabled: true
@@ -56,14 +60,29 @@ target_probes:
     specificity_blastn_filter:
       enabled: true
       junction_region_size: 14
-      blastn_search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 11, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 500, "-max_hsps": 1000}
+      blastn_search_parameters:
+        "-task": "blastn"
+        "-perc_identity": 100
+        "-strand": "minus"
+        "-word_size": 11
+        "-dust": "no"
+        "-soft_masking": "false"
+        "-max_target_seqs": 500
+        "-max_hsps": 1000
       blastn_hit_parameters:
         hit_criterion: "coverage"
         value: 90
 
     cross_hybridization_blastn_filter:
       enabled: true
-      blastn_search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 11, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 5000}
+      blastn_search_parameters:
+        "-task": "blastn"
+        "-perc_identity": 100
+        "-strand": "minus"
+        "-word_size": 11
+        "-dust": "no"
+        "-soft_masking": "false"
+        "-max_target_seqs": 5000
       blastn_hit_parameters:
         hit_criterion: "min_alignment_length"
         value: 16
