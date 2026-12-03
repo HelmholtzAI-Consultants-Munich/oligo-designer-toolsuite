@@ -37,9 +37,7 @@ class ProtocolMetadata(BaseModel):
     """Protocol identification and provenance of the default parameter set this configuration is based on."""
 
     model_config = ConfigDict(extra="ignore")
-    protocol: Literal["Cycle-HCR", "HCR", "MERFISH", "Oligo-Seq", "Scrinshot", "SeqFish+"] = Field(
-        description=desc.PROTOCOL
-    )
+    protocol: str = Field(description=desc.PROTOCOL)
     source_default_parameters: HttpUrl = Field(description=desc.SOURCE_DEFAULT_PARAMETERS)
     name_default_parameters: str = Field(description=desc.NAME_DEFAULT_PARAMETERS)
 
