@@ -53,6 +53,8 @@ from oligo_designer_toolsuite.config._parameter_types import (
 
 
 class TargetProbeOligoGeneration(BaseModel):
+    """SCRINSHOT padlock target-probe generation: the allowed probe length range (both arms combined)."""
+
     model_config = ConfigDict(extra="forbid")
 
     probe_length_min: OligoLengthMin = Field(json_schema_extra={"x-quick-setting": True})
@@ -60,6 +62,13 @@ class TargetProbeOligoGeneration(BaseModel):
 
     @model_validator(mode="after")
     def _check_min_max(self) -> Self:
+        """
+        Ensure ``probe_length_min <= probe_length_max``.
+
+        :return: Self, unchanged, to continue Pydantic validation.
+        :rtype: Self
+        :raises ValueError: If ``probe_length_min`` exceeds ``probe_length_max``.
+        """
         if self.probe_length_min > self.probe_length_max:
             raise ValueError(
                 f"'probe_length_min' ({self.probe_length_min}) must be <= 'probe_length_max' ({self.probe_length_max})"
@@ -68,6 +77,8 @@ class TargetProbeOligoGeneration(BaseModel):
 
 
 class PadlockArmsProperties(BaseModel):
+    """Per-arm constraints for the two target-binding arms of a SCRINSHOT padlock probe (length and Tm window)."""
+
     model_config = ConfigDict(extra="forbid")
 
     arm_length_min: ArmLengthMin
@@ -77,6 +88,13 @@ class PadlockArmsProperties(BaseModel):
 
     @model_validator(mode="after")
     def _check_min_max(self) -> Self:
+        """
+        Ensure ``arm_Tm_min <= arm_Tm_max`` for the padlock arm Tm window.
+
+        :return: Self, unchanged, to continue Pydantic validation.
+        :rtype: Self
+        :raises ValueError: If ``arm_Tm_min`` exceeds ``arm_Tm_max``.
+        """
         if self.arm_Tm_min > self.arm_Tm_max:
             raise ValueError(
                 f"'padlock_arm_Tm_min' ({self.arm_Tm_min}) must be <= 'padlock_arm_Tm_max' ({self.arm_Tm_max})"
@@ -85,6 +103,8 @@ class PadlockArmsProperties(BaseModel):
 
 
 class TargetProbePropertyFilter(BaseModel):
+    """Property filters applied to SCRINSHOT target probes before specificity checks."""
+
     model_config = ConfigDict(extra="forbid")
 
     isoform_consensus_filter: IsoformConsensusFilterConfig = Field(description=desc.ISOFORM_CONSENSUS_FILTER)
@@ -102,6 +122,8 @@ class TargetProbePropertyFilter(BaseModel):
 
 
 class TargetProbeSpecificityFilter(BaseModel):
+    """Specificity filters for SCRINSHOT target probes, with a junction-aware BLASTN around the ligation site."""
+
     model_config = ConfigDict(extra="forbid")
 
     specificity_blastn_filter: SpecificityBlastnSeedregionSiteFilterConfig = Field(
@@ -113,6 +135,8 @@ class TargetProbeSpecificityFilter(BaseModel):
 
 
 class TargetProbeProbeSetSelection(BaseModel):
+    """Probe-set selection strategy and scoring weights for SCRINSHOT target probes."""
+
     model_config = ConfigDict(extra="forbid")
 
     independent_set_selection: IndependentSetSelection = Field(description=desc.INDEPENDENT_SET_SELECTION)
@@ -122,6 +146,8 @@ class TargetProbeProbeSetSelection(BaseModel):
 
 
 class TargetProbeTmParameters(BaseModel):
+    """Melting-temperature calculation settings used for the SCRINSHOT target probes."""
+
     model_config = ConfigDict(extra="forbid")
 
     Tm_NN_parameters: TmNNParameters = Field(description=desc.TM_NN_PARAMETERS)
@@ -134,6 +160,8 @@ class TargetProbeTmParameters(BaseModel):
 
 
 class TargetProbes(BaseModel):
+    """Top-level SCRINSHOT target-probe section: generation, padlock arm constraints, filters, selection, Tm."""
+
     model_config = ConfigDict(extra="forbid")
 
     oligo_generation: TargetProbeOligoGeneration = Field(description=desc.OLIGO_GENERATION)
@@ -150,6 +178,8 @@ class TargetProbes(BaseModel):
 
 
 class DetectionOligoOligoGeneration(BaseModel):
+    """SCRINSHOT detection-oligo generation: length range, thymine content and U-substitution spacing."""
+
     model_config = ConfigDict(extra="forbid")
 
     min_thymines: MinThymins = Field(json_schema_extra={"x-quick-setting": True})
@@ -160,6 +190,13 @@ class DetectionOligoOligoGeneration(BaseModel):
 
     @model_validator(mode="after")
     def _check_min_max(self) -> Self:
+        """
+        Ensure ``oligo_length_min <= oligo_length_max`` for the detection oligo.
+
+        :return: Self, unchanged, to continue Pydantic validation.
+        :rtype: Self
+        :raises ValueError: If ``oligo_length_min`` exceeds ``oligo_length_max``.
+        """
         if self.oligo_length_min > self.oligo_length_max:
             raise ValueError(
                 f"'oligo_length_min' ({self.oligo_length_min}) must be <= 'oligo_length_max' ({self.oligo_length_max})"
@@ -168,6 +205,8 @@ class DetectionOligoOligoGeneration(BaseModel):
 
 
 class DetectionOligoTmParameters(BaseModel):
+    """Melting-temperature calculation settings used for SCRINSHOT detection oligos."""
+
     model_config = ConfigDict(extra="forbid")
 
     Tm_NN_parameters: TmNNParameters = Field(description=desc.TM_NN_PARAMETERS)
@@ -180,6 +219,8 @@ class DetectionOligoTmParameters(BaseModel):
 
 
 class DetectionOligo(BaseModel):
+    """Top-level SCRINSHOT detection-oligo section: oligo generation and Tm settings."""
+
     model_config = ConfigDict(extra="forbid")
 
     oligo_generation: DetectionOligoOligoGeneration = Field(description=desc.OLIGO_GENERATION)
@@ -193,6 +234,8 @@ class DetectionOligo(BaseModel):
 
 # The front end builds its form from this, so `general` stays out of it.
 class ScrinshotProbeDesignerConfigBase(BaseModel):
+    """SCRINSHOT configuration subset consumed by the frontend form (no runtime ``general`` section)."""
+
     model_config = ConfigDict(extra="forbid")
 
     schema_version: Literal[2]
@@ -201,6 +244,8 @@ class ScrinshotProbeDesignerConfigBase(BaseModel):
 
 
 class ScrinshotProbeDesignerConfig(ScrinshotProbeDesignerConfigBase):
+    """Full SCRINSHOT pipeline configuration, including runtime, metadata, and required input files."""
+
     general: General
     metadata: ProtocolMetadata
     required_parameters: RequiredParameters

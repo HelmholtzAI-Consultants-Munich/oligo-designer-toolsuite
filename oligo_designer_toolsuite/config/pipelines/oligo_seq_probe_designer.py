@@ -56,6 +56,8 @@ from oligo_designer_toolsuite.config._parameter_types import (
 
 
 class TargetProbeOligoGeneration(BaseModel):
+    """Candidate target-probe generation settings: allowed probe length range and split-region handling."""
+
     model_config = ConfigDict(extra="forbid")
 
     probe_length_min: OligoLengthMin = Field(json_schema_extra={"x-quick-setting": True})
@@ -64,6 +66,13 @@ class TargetProbeOligoGeneration(BaseModel):
 
     @model_validator(mode="after")
     def _check_min_max(self) -> Self:
+        """
+        Ensure ``probe_length_min <= probe_length_max``.
+
+        :return: Self, unchanged, to continue Pydantic validation.
+        :rtype: Self
+        :raises ValueError: If ``probe_length_min`` exceeds ``probe_length_max``.
+        """
         if self.probe_length_min > self.probe_length_max:
             raise ValueError(
                 f"'probe_length_min' ({self.probe_length_min}) must be <= 'probe_length_max' ({self.probe_length_max})"
@@ -72,6 +81,8 @@ class TargetProbeOligoGeneration(BaseModel):
 
 
 class TargetProbePropertyFilter(BaseModel):
+    """Property filters applied to Oligo-Seq target probes before specificity checks."""
+
     model_config = ConfigDict(extra="forbid")
 
     isoform_consensus_filter: IsoformConsensusFilterConfig = Field(description=desc.ISOFORM_CONSENSUS_FILTER)
@@ -98,8 +109,10 @@ class TargetProbePropertyFilter(BaseModel):
     )
 
 
-# can be used to be adapted in the frontend
+# Split from TargetProbeSpecificityFilter so frontends can drop variant_filter.
 class TargetProbeSpecificityFilterBase(BaseModel):
+    """Specificity filters shared across Oligo-Seq frontends (read-length bias, BLASTN, cross-hybridization)."""
+
     model_config = ConfigDict(extra="forbid")
 
     read_length_bias_filter: ReadLengthBiasFilterConfig = Field(description=desc.READ_LENGTH_BIAS_FILTER)
@@ -112,10 +125,14 @@ class TargetProbeSpecificityFilterBase(BaseModel):
 
 
 class TargetProbeSpecificityFilter(TargetProbeSpecificityFilterBase):
+    """Full specificity-filter set for the Oligo-Seq target probes, adding the VCF-based variant filter."""
+
     variant_filter: VariantFilterConfig = Field(description=desc.VARIANT_FILTER)
 
 
 class TargetProbeProbeSetSelection(BaseModel):
+    """Probe-set selection strategy and per-score weights for Oligo-Seq target probes."""
+
     model_config = ConfigDict(extra="forbid")
 
     independent_set_selection: IndependentSetSelection = Field(description=desc.INDEPENDENT_SET_SELECTION)
@@ -127,6 +144,8 @@ class TargetProbeProbeSetSelection(BaseModel):
 
 
 class TargetProbeTmParameters(BaseModel):
+    """Melting-temperature calculation settings used for the Oligo-Seq target probes."""
+
     model_config = ConfigDict(extra="forbid")
 
     Tm_NN_parameters: TmNNParameters = Field(description=desc.TM_NN_PARAMETERS)
@@ -139,6 +158,8 @@ class TargetProbeTmParameters(BaseModel):
 
 
 class TargetProbes(BaseModel):
+    """Top-level Oligo-Seq target-probe section: oligo generation, filters, selection, and Tm settings."""
+
     model_config = ConfigDict(extra="forbid")
 
     oligo_generation: TargetProbeOligoGeneration = Field(description=desc.OLIGO_GENERATION)
@@ -155,6 +176,8 @@ class TargetProbes(BaseModel):
 
 # The front end builds its form from this, so `general` stays out of it.
 class OligoSeqProbeDesignerConfigBase(BaseModel):
+    """Oligo-Seq configuration subset consumed by the frontend form (no runtime ``general`` section)."""
+
     model_config = ConfigDict(extra="forbid")
 
     schema_version: Literal[2]
@@ -162,6 +185,8 @@ class OligoSeqProbeDesignerConfigBase(BaseModel):
 
 
 class OligoSeqProbeDesignerConfig(OligoSeqProbeDesignerConfigBase):
+    """Full Oligo-Seq pipeline configuration, including runtime, metadata, and required input files."""
+
     general: General
     metadata: ProtocolMetadata
     required_parameters: RequiredParameters
