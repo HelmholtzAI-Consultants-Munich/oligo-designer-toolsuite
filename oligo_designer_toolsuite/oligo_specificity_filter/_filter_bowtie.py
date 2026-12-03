@@ -41,8 +41,8 @@ class BowtieFilter(AlignmentSpecificityFilter):
 
     :param remove_hits: If True, oligos overlapping variants are removed. If False, they are flagged.
     :type remove_hits: bool
-    :param search_parameters: Parameters to configure the Bowtie search.
-    :type search_parameters: dict
+    :param bowtie_search_parameters: Parameters to configure the Bowtie search.
+    :type bowtie_search_parameters: dict
     :param names_search_output: List of names for the Bowtie search output fields.
     :type names_search_output: list
     :param filter_name: Name of the filter for identification purposes.
@@ -54,7 +54,7 @@ class BowtieFilter(AlignmentSpecificityFilter):
     def __init__(
         self,
         remove_hits: bool = True,
-        search_parameters: dict = {},
+        bowtie_search_parameters: dict = {},
         names_search_output: list = [
             "query",
             "strand",
@@ -71,7 +71,7 @@ class BowtieFilter(AlignmentSpecificityFilter):
         """Constructor for the BowtieFilter class."""
         super().__init__(remove_hits, filter_name, dir_output)
 
-        self.search_parameters = search_parameters
+        self.bowtie_search_parameters = bowtie_search_parameters
         self.names_search_output = names_search_output
 
     def _create_reference(self, n_jobs: int) -> str:
@@ -151,10 +151,10 @@ class BowtieFilter(AlignmentSpecificityFilter):
         ]
 
         # return all alignments only if the number of alignments is not specified
-        if "-k" not in self.search_parameters.keys():
+        if "-k" not in self.bowtie_search_parameters.keys():
             args.append("-a")
 
-        for parameter, value in self.search_parameters.items():
+        for parameter, value in self.bowtie_search_parameters.items():
             args.append(parameter)
             if str(value) != "":
                 args.append(str(value))
@@ -240,8 +240,8 @@ class Bowtie2Filter(AlignmentSpecificityFilter):
 
     :param remove_hits: If True, oligos overlapping variants are removed. If False, they are flagged.
     :type remove_hits: bool
-    :param search_parameters: Parameters to configure the Bowtie2 search.
-    :type search_parameters: dict
+    :param bowtie2_search_parameters: Parameters to configure the Bowtie2 search.
+    :type bowtie2_search_parameters: dict
     :param names_search_output: List of names for the Bowtie2 search output fields.
     :type names_search_output: list
     :param filter_name: Name of the filter for identification purposes.
@@ -253,7 +253,7 @@ class Bowtie2Filter(AlignmentSpecificityFilter):
     def __init__(
         self,
         remove_hits: bool = True,
-        search_parameters: dict = {},
+        bowtie2_search_parameters: dict = {},
         names_search_output: list = [
             "query",
             "flags",
@@ -273,7 +273,7 @@ class Bowtie2Filter(AlignmentSpecificityFilter):
         """Constructor for the Bowtie2Filter class."""
         super().__init__(remove_hits, filter_name, dir_output)
 
-        self.search_parameters = search_parameters
+        self.bowtie2_search_parameters = bowtie2_search_parameters
         self.names_search_output = names_search_output
 
     def _create_reference(self, n_jobs: int) -> str:
@@ -356,10 +356,10 @@ class Bowtie2Filter(AlignmentSpecificityFilter):
         ]
 
         # return all alignments only if the number of alignments is not specified
-        if "-k" not in self.search_parameters.keys():
+        if "-k" not in self.bowtie2_search_parameters.keys():
             args.append("-a")
 
-        for parameter, value in self.search_parameters.items():
+        for parameter, value in self.bowtie2_search_parameters.items():
             args.append(parameter)
             if str(value) != "":
                 args.append(str(value))

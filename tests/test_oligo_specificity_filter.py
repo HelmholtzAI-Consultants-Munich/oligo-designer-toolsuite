@@ -202,11 +202,11 @@ class TestBlastFilter(AlignmentFilterTestBase, unittest.TestCase):
             "-strand": "plus",
             "-word_size": 10,
         }
-        hit_parameters = {"hit_criterion": "coverage", "value": 50}
+        blastn_hit_parameters = {"hit_criterion": "coverage", "value": 50}
 
         return BlastNFilter(
-            search_parameters=blastn_search_parameters,
-            hit_parameters=hit_parameters,
+            blastn_search_parameters=blastn_search_parameters,
+            blastn_hit_parameters=blastn_hit_parameters,
             filter_name="blast",
             dir_output=self.tmp_path,
         )
@@ -217,7 +217,7 @@ class TestBowtieFilter(AlignmentFilterTestBase, unittest.TestCase):
         bowtie_search_parameters = {"-n": 3, "-l": 5}
 
         return BowtieFilter(
-            search_parameters=bowtie_search_parameters,
+            bowtie_search_parameters=bowtie_search_parameters,
             filter_name="bowtie",
             dir_output=self.tmp_path,
         )
@@ -228,7 +228,7 @@ class TestBowtie2Filter(AlignmentFilterTestBase, unittest.TestCase):
         bowtie2_search_parameters = {"-N": 0}
 
         return Bowtie2Filter(
-            search_parameters=bowtie2_search_parameters,
+            bowtie2_search_parameters=bowtie2_search_parameters,
             filter_name="bowtie2",
             dir_output=self.tmp_path,
         )
@@ -241,14 +241,14 @@ class TestBlastNSeedregionSiteFilter(AlignmentFilterTestBase, unittest.TestCase)
             "-strand": "plus",
             "-word_size": 10,
         }
-        hit_parameters = {"hit_criterion": "coverage", "value": 50}
+        blastn_hit_parameters = {"hit_criterion": "coverage", "value": 50}
         seedregion_size = 10
 
         return BlastNSeedregionSiteFilter(
             seedregion_size=seedregion_size,
             seedregion_site_name="ligation_site",
-            search_parameters=blastn_search_parameters,
-            hit_parameters=hit_parameters,
+            blastn_search_parameters=blastn_search_parameters,
+            blastn_hit_parameters=blastn_hit_parameters,
             filter_name="blast_ligationsite",
             dir_output=self.tmp_path,
         )
@@ -275,7 +275,7 @@ class TestCrossHybridizationFilter(unittest.TestCase):
             "-strand": "minus",
             "-word_size": 10,
         }
-        self.hit_parameters_crosshyb = {"hit_criterion": "coverage", "value": 50}
+        self.blastn_hit_parameters_crosshyb = {"hit_criterion": "coverage", "value": 50}
 
         # Bowtie parameters
         self.bowtie_search_parameters_crosshyb = {"-n": 3, "-l": 5, "--nofw": ""}
@@ -338,8 +338,8 @@ class TestCrossHybridizationFilter(unittest.TestCase):
 
     def test_crosshyb_filter_blast_larger_region_policy(self) -> None:
         filter_instance = BlastNFilter(
-            search_parameters=self.blastn_search_parameters_crosshyb,
-            hit_parameters=self.hit_parameters_crosshyb,
+            blastn_search_parameters=self.blastn_search_parameters_crosshyb,
+            blastn_hit_parameters=self.blastn_hit_parameters_crosshyb,
             filter_name="crosshybridization_blast_larger_region",
             dir_output=self.tmp_path,
         )
@@ -354,8 +354,8 @@ class TestCrossHybridizationFilter(unittest.TestCase):
 
     def test_crosshyb_filter_blast_degree_policy(self) -> None:
         filter_instance = BlastNFilter(
-            search_parameters=self.blastn_search_parameters_crosshyb,
-            hit_parameters=self.hit_parameters_crosshyb,
+            blastn_search_parameters=self.blastn_search_parameters_crosshyb,
+            blastn_hit_parameters=self.blastn_hit_parameters_crosshyb,
             filter_name="crosshybridization_blast_degree",
             dir_output=self.tmp_path,
         )
@@ -370,7 +370,7 @@ class TestCrossHybridizationFilter(unittest.TestCase):
 
     def test_crosshyb_filter_bowtie_larger_region_policy(self) -> None:
         filter_instance = BowtieFilter(
-            search_parameters=self.bowtie_search_parameters_crosshyb,
+            bowtie_search_parameters=self.bowtie_search_parameters_crosshyb,
             filter_name="crosshybridization_bowtie_larger_region",
             dir_output=self.tmp_path,
         )
@@ -385,7 +385,7 @@ class TestCrossHybridizationFilter(unittest.TestCase):
 
     def test_crosshyb_filter_bowtie_degree_policy(self) -> None:
         filter_instance = BowtieFilter(
-            search_parameters=self.bowtie_search_parameters_crosshyb,
+            bowtie_search_parameters=self.bowtie_search_parameters_crosshyb,
             filter_name="crosshybridization_bowtie_degree",
             dir_output=self.tmp_path,
         )

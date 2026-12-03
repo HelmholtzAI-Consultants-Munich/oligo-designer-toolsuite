@@ -16,9 +16,7 @@ from oligo_designer_toolsuite.oligo_property_calculator import (
     SeedregionSiteProperty,
 )
 from oligo_designer_toolsuite.oligo_specificity_filter import AlignmentSpecificityFilter
-from oligo_designer_toolsuite.utils._checkers_and_helpers import safe_append_filename
-
-from ..utils._sequence_processor import get_sequence_from_annotation
+from oligo_designer_toolsuite.utils._checkers_and_helpers import run_external_tool, safe_append_filename
 
 ############################################
 # Oligo Blast Filter Classes
@@ -48,10 +46,10 @@ class BlastNFilter(AlignmentSpecificityFilter):
 
     :param remove_hits: If True, oligos overlapping variants are removed. If False, they are flagged.
     :type remove_hits: bool
-    :param search_parameters: Parameters to configure the BLAST search.
-    :type search_parameters: dict
-    :param hit_parameters: Criteria for interpreting BLAST hits.
-    :type hit_parameters: dict
+    :param blastn_search_parameters: Parameters to configure the BLAST search.
+    :type blastn_search_parameters: dict
+    :param blastn_hit_parameters: Criteria for interpreting BLAST hits.
+    :type blastn_hit_parameters: dict
     :param names_search_output: List of names for the BLAST search output fields.
     :type names_search_output: list
     :param filter_name: Name of the filter for identification purposes.
@@ -64,8 +62,8 @@ class BlastNFilter(AlignmentSpecificityFilter):
         self,
         *,
         remove_hits: bool = True,
-        search_parameters: dict | None = None,
-        hit_parameters: dict,
+        blastn_search_parameters: dict | None = None,
+        blastn_hit_parameters: dict,
         names_search_output: list | None = None,
         filter_name: str = "blast_filter",
         dir_output: str = "output",
@@ -73,10 +71,10 @@ class BlastNFilter(AlignmentSpecificityFilter):
         """Constructor for the BlastNFilter class."""
         super().__init__(remove_hits, filter_name, dir_output)
 
-        if not search_parameters:
-            search_parameters = {}
-        self.search_parameters = search_parameters
-        self.hit_parameters = hit_parameters
+        if not blastn_search_parameters:
+            blastn_search_parameters = {}
+        self.blastn_search_parameters = blastn_search_parameters
+        self.blastn_hit_parameters = blastn_hit_parameters
         if not names_search_output:
             names_search_output = [
                 "query",
@@ -90,8 +88,8 @@ class BlastNFilter(AlignmentSpecificityFilter):
 
         # Define default output format for blast search filter. The fields are:
         # query, reference, alignment_length, query_start, query_end, query_length
-        if "-outfmt" not in self.search_parameters.keys():
-            self.search_parameters["-outfmt"] = "6 qseqid sseqid length qstart qend qlen"
+        if "-outfmt" not in self.blastn_search_parameters.keys():
+            self.blastn_search_parameters["-outfmt"] = "6 qseqid sseqid length qstart qend qlen"
 
     def _create_reference(
         self,
@@ -168,7 +166,7 @@ class BlastNFilter(AlignmentSpecificityFilter):
             file_reference,
         ]
 
-        for parameter, value in self.search_parameters.items():
+        for parameter, value in self.blastn_search_parameters.items():
             args.append(parameter)
             args.append(str(value))
 
@@ -212,13 +210,16 @@ class BlastNFilter(AlignmentSpecificityFilter):
         :return: A DataFrame containing the filtered BLAST search hits.
         :rtype: pd.DataFrame
         """
-        if "hit_criterion" not in self.hit_parameters.keys() or "value" not in self.hit_parameters.keys():
+        if (
+            "hit_criterion" not in self.blastn_hit_parameters.keys()
+            or "value" not in self.blastn_hit_parameters.keys()
+        ):
             raise ConfigurationError(f"You need to provide 'hit_criterion' and 'value'.")
-        hit_criterion = self.hit_parameters["hit_criterion"]
+        hit_criterion = self.blastn_hit_parameters["hit_criterion"]
         if hit_criterion == "coverage":
-            min_alignment_length = search_results["query_length"] * self.hit_parameters["value"] / 100
+            min_alignment_length = search_results["query_length"] * self.blastn_hit_parameters["value"] / 100
         elif hit_criterion == "min_alignment_length":
-            min_alignment_length = self.hit_parameters["value"]
+            min_alignment_length = self.blastn_hit_parameters["value"]
         else:
             raise ConfigurationError(
                 f"Unknown hit_criterion '{hit_criterion}', expected 'coverage' or 'min_alignment_length'."
@@ -312,13 +313,16 @@ class BlastNSeedregionFilterBase(BlastNFilter):
         :return: Filtered BLAST search results containing significant hits.
         :rtype: pd.DataFrame
         """
-        if "hit_criterion" not in self.hit_parameters.keys() or "value" not in self.hit_parameters.keys():
+        if (
+            "hit_criterion" not in self.blastn_hit_parameters.keys()
+            or "value" not in self.blastn_hit_parameters.keys()
+        ):
             raise ConfigurationError(f"You need to provide 'hit_criterion' and 'value'.")
-        hit_criterion = self.hit_parameters["hit_criterion"]
+        hit_criterion = self.blastn_hit_parameters["hit_criterion"]
         if hit_criterion == "coverage":
-            min_alignment_length = search_results["query_length"] * self.hit_parameters["value"] / 100
+            min_alignment_length = search_results["query_length"] * self.blastn_hit_parameters["value"] / 100
         elif hit_criterion == "min_alignment_length":
-            min_alignment_length = self.hit_parameters["value"]
+            min_alignment_length = self.blastn_hit_parameters["value"]
         else:
             raise ConfigurationError(
                 f"Unknown hit_criterion '{hit_criterion}', expected 'coverage' or 'min_alignment_length'."
@@ -380,10 +384,10 @@ class BlastNSeedregionFilter(BlastNSeedregionFilterBase):
     :type seedregion_end: Union[int, float]
     :param remove_hits: If True, oligos overlapping variants are removed. If False, they are flagged.
     :type remove_hits: bool
-    :param search_parameters: Parameters to configure the BLAST search.
-    :type search_parameters: dict
-    :param hit_parameters: Criteria for interpreting BLAST hits.
-    :type hit_parameters: dict
+    :param blastn_search_parameters: Parameters to configure the BLAST search.
+    :type blastn_search_parameters: dict
+    :param blastn_hit_parameters: Criteria for interpreting BLAST hits.
+    :type blastn_hit_parameters: dict
     :param names_search_output: List of names for the BLAST search output fields.
     :type names_search_output: list
     :param filter_name: Name of the filter for identification purposes.
@@ -398,8 +402,8 @@ class BlastNSeedregionFilter(BlastNSeedregionFilterBase):
         seedregion_start: int | float,
         seedregion_end: int | float,
         remove_hits: bool = True,
-        search_parameters: dict | None = None,
-        hit_parameters: dict,
+        blastn_search_parameters: dict | None = None,
+        blastn_hit_parameters: dict,
         names_search_output: list | None = None,
         filter_name: str = "blast_filter",
         dir_output: str = "output",
@@ -407,8 +411,8 @@ class BlastNSeedregionFilter(BlastNSeedregionFilterBase):
         """Constructor for the BlastNSeedregionFilter class."""
         super().__init__(
             remove_hits=remove_hits,
-            search_parameters=search_parameters,
-            hit_parameters=hit_parameters,
+            blastn_search_parameters=blastn_search_parameters,
+            blastn_hit_parameters=blastn_hit_parameters,
             names_search_output=names_search_output,
             filter_name=filter_name,
             dir_output=dir_output,
@@ -491,10 +495,10 @@ class BlastNSeedregionSiteFilter(BlastNSeedregionFilterBase):
     :type seedregion_site_name: str
     :param remove_hits: If True, oligos overlapping variants are removed. If False, they are flagged.
     :type remove_hits: bool
-    :param search_parameters: Parameters to configure the BLAST search.
-    :type search_parameters: dict
-    :param hit_parameters: Criteria for interpreting BLAST hits.
-    :type hit_parameters: dict
+    :param blastn_search_parameters: Parameters to configure the BLAST search.
+    :type blastn_search_parameters: dict
+    :param blastn_hit_parameters: Criteria for interpreting BLAST hits.
+    :type blastn_hit_parameters: dict
     :param names_search_output: List of names for the BLAST search output fields.
     :type names_search_output: list
     :param filter_name: Name of the filter for identification purposes.
@@ -509,8 +513,8 @@ class BlastNSeedregionSiteFilter(BlastNSeedregionFilterBase):
         seedregion_size: int,
         seedregion_site_name: str,
         remove_hits: bool = True,
-        search_parameters: dict | None = None,
-        hit_parameters: dict,
+        blastn_search_parameters: dict | None = None,
+        blastn_hit_parameters: dict,
         names_search_output: list | None = None,
         filter_name: str = "blast_filter",
         dir_output: str = "output",
@@ -518,8 +522,8 @@ class BlastNSeedregionSiteFilter(BlastNSeedregionFilterBase):
         """Constructor for the BlastNSeedregionSiteFilter class."""
         super().__init__(
             remove_hits=remove_hits,
-            search_parameters=search_parameters,
-            hit_parameters=hit_parameters,
+            blastn_search_parameters=blastn_search_parameters,
+            blastn_hit_parameters=blastn_hit_parameters,
             names_search_output=names_search_output,
             filter_name=filter_name,
             dir_output=dir_output,
