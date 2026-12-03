@@ -986,7 +986,7 @@ class TargetProbeDesigner:
 
         if secondary_structure_filter["enabled"]:
             secondary_sctructure = SecondaryStructureFilter(
-                T=secondary_structure_filter["temperature"],
+                T=secondary_structure_filter["folding_temperature"],
                 thr_DG=secondary_structure_filter["thr_delta_G"],
             )
             filters.append(secondary_sctructure)
@@ -2174,7 +2174,7 @@ class PrimerDesigner:
 
         if secondary_structure_filter["enabled"]:
             secondary_sctructure = SecondaryStructureFilter(
-                T=secondary_structure_filter["temperature"],
+                T=secondary_structure_filter["folding_temperature"],
                 thr_DG=secondary_structure_filter["thr_delta_G"],
             )
             filters.append(secondary_sctructure)

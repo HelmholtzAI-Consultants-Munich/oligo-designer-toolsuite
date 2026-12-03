@@ -49,7 +49,7 @@ target_probes:
 
     secondary_structure_filter:
       enabled: true
-      temperature: 76
+      folding_temperature: 76
       thr_delta_G: 0
 
   specificity_filters:

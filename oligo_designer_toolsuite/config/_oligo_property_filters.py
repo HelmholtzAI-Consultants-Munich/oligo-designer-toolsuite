@@ -219,7 +219,7 @@ ComplementReversePrimerFilterConfig = Annotated[
 class SecondaryStructureFilterEnabled(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: Literal[True] = Field(description=desc.ENABLED)
-    temperature: PositiveInt = Field(description=desc.TEMPERATURE)
+    folding_temperature: PositiveInt = Field(description=desc.FOLDING_TEMPERATURE)
     thr_delta_G: float = Field(description=desc.THRESHOLD_DELTA_G)
 
 

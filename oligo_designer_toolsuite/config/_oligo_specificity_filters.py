@@ -336,29 +336,7 @@ ReadLengthBiasFilterConfig = Annotated[
 ]
 
 
-# Cross Hybridization Filter
-class CrossHybridizationBlastnFilterEnabled(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    enabled: Literal[True]
-    blastn_search_parameters: Annotated[
-        BlastnSearchParameters,
-        Field(description=desc.BLASTN_SEARCH_PARAMETERS, json_schema_extra={"x-collapsed": True}),
-    ]
-    blastn_hit_parameters: Annotated[BlastnHitParameters, Field(description=desc.BLASTN_HIT_PARAMETERS)]
-
-
-class CrossHybridizationBlastnFilterDisabled(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    enabled: Literal[False]
-
-
-CrossHybridizationBlastnFilterConfig = Annotated[
-    CrossHybridizationBlastnFilterEnabled | CrossHybridizationBlastnFilterDisabled,
-    Field(discriminator="enabled"),
-]
-
-
-# Specificity Filter
+# BlastN filter
 class SpecificityBlastnFilterEnabled(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: Literal[True]

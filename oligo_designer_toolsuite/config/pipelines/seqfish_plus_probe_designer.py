@@ -33,7 +33,6 @@ from oligo_designer_toolsuite.config._oligo_property_filters import (
 )
 from oligo_designer_toolsuite.config._oligo_selection import IndependentSetSelection
 from oligo_designer_toolsuite.config._oligo_specificity_filters import (
-    CrossHybridizationBlastnFilterConfig,
     SpecificityBlastnFilterConfig,
 )
 from oligo_designer_toolsuite.config._parameter_types import (
@@ -107,7 +106,7 @@ class TargetProbeSpecificityFilter(BaseModel):
     specificity_blastn_filter: SpecificityBlastnFilterConfig = Field(
         description=desc.SPECIFICITY_BLASTN_FILTER
     )
-    cross_hybridization_blastn_filter: CrossHybridizationBlastnFilterConfig = Field(
+    cross_hybridization_blastn_filter: SpecificityBlastnFilterConfig = Field(
         description=desc.CROSS_HYBRIDIZATION_BLASTN_FILTER
     )
 
@@ -200,7 +199,7 @@ class SeqfishPlusReadoutProbeSpecificityFilter(BaseModel):
     specificity_blastn_filter: SpecificityBlastnFilterConfig = Field(
         description=desc.SPECIFICITY_BLASTN_FILTER
     )
-    cross_hybridization_blastn_filter: CrossHybridizationBlastnFilterConfig = Field(
+    cross_hybridization_blastn_filter: SpecificityBlastnFilterConfig = Field(
         description=desc.CROSS_HYBRIDIZATION_BLASTN_FILTER
     )
 
