@@ -23,6 +23,15 @@ import oligo_designer_toolsuite.config._parameter_descriptions as desc
 
 
 class BlastnSearchParameters(BaseModel):
+    """Command-line options forwarded to the BLASTN search.
+
+    Fields mirror the public BLAST+ flags (see the BLAST+ documentation for exact semantics).
+    Options that would require additional input files, that are managed by the pipeline itself
+    (``-db``, ``-out``, ``-query``), or that are unsafe to expose (``-help``, ``-version``) are
+    intentionally omitted. Each field carries both the dashed CLI alias (e.g. ``-task``) and the
+    plain Python name so the same model validates YAML written either way.
+    """
+
     model_config = ConfigDict(extra="forbid", validate_by_name=True, validate_by_alias=True)
 
     # don't allow: -h; -help; -version; -query
@@ -280,14 +289,22 @@ class BlastnSearchParameters(BaseModel):
 
     @model_serializer
     def serialize(self) -> dict:
+        """
+        Serialize the search parameters into the form BLASTN's CLI expects.
+
+        Three cases are handled:
+
+        1. ``-soft_masking`` must always be emitted when set, as the lowercase string ``"true"`` or
+           ``"false"`` that BLAST accepts.
+        2. Other boolean fields are flags: when ``True`` they are emitted with an empty value so
+           the flag appears on the command line; when ``False`` or ``None`` they are omitted.
+        3. All other fields are emitted whenever they are not ``None``.
+
+        :return: Mapping from the dashed BLAST option name to the value to pass on the command line.
+        :rtype: dict
+        """
         parameters = {}
-        # - parameters that have a string/numeric value are always included (3. if/else branch)
-        # - flags can be enabled with True and disabled with None default or if set to False,
-        #   so we need to check for that. They don't have any value such as other parameters,
-        #   so their value is set to "". The reason they are set up as bool is that it's easier
-        #   that way to render them in ODT-Cloud. (2. if/else branch)
-        # - soft_masking is a parameter that expects True/False, so we need to keep if no matter
-        #   if True/False (1. if/else branch)
+        # Booleans are modelled as bool rather than as string flags so ODT-Cloud can render them as checkboxes.
         for name, value in self.__dict__.items():
             final_parameter_name = self.__class__.model_fields[name].serialization_alias or name
             if final_parameter_name == "-soft_masking" and value is not None:
@@ -303,12 +320,16 @@ class BlastnSearchParameters(BaseModel):
 
 
 class BlastnHitParametersCoverage(BaseModel):
+    """BLASTN hit criterion based on minimum query coverage: an alignment counts as off-target if it covers at least ``value`` percent of the query."""
+
     model_config = ConfigDict(extra="forbid")
     hit_criterion: Literal["coverage"]
     value: float = Field(ge=0, le=100, description=desc.BLASTN_COVERAGE)
 
 
 class BlastnHitParametersMinAlignmentLength(BaseModel):
+    """BLASTN hit criterion based on minimum alignment length: an alignment counts as off-target if its length is at least ``value`` nucleotides."""
+
     model_config = ConfigDict(extra="forbid")
     hit_criterion: Literal["min_alignment_length"]
     value: NonNegativeInt = Field(description=desc.BLASTN_MIN_ALIGNMENT_LENGTH)
@@ -321,12 +342,16 @@ BlastnHitParameters = Annotated[
 
 # Read Length Bias Filter
 class ReadLengthBiasFilterEnabled(BaseModel):
+    """Enabled variant of the read-length-bias filter: drops oligos sharing an identical 5' prefix of length ``read_length_bias``."""
+
     model_config = ConfigDict(extra="forbid")
     enabled: Literal[True]
     read_length_bias: Annotated[NonNegativeInt, Field(description=desc.READ_LENGTH_BIAS)]
 
 
 class ReadLengthBiasFilterDisabled(BaseModel):
+    """Disabled variant of the read-length-bias filter; other filter fields from the shipped YAML are ignored."""
+
     model_config = ConfigDict(extra="ignore")
     enabled: Literal[False]
 
@@ -338,6 +363,8 @@ ReadLengthBiasFilterConfig = Annotated[
 
 # BlastN filter
 class SpecificityBlastnFilterEnabled(BaseModel):
+    """Enabled variant of the specificity BLASTN filter: rejects oligos with significant off-target hits against the reference sequences."""
+
     model_config = ConfigDict(extra="forbid")
     enabled: Literal[True]
     blastn_search_parameters: Annotated[
@@ -348,10 +375,14 @@ class SpecificityBlastnFilterEnabled(BaseModel):
 
 
 class BlastNSeedregionSiteFilterEnabled(SpecificityBlastnFilterEnabled):
+    """Specificity BLASTN variant that additionally requires off-target hits to span a seed region of ``junction_region_size`` bases around the junction/ligation site."""
+
     junction_region_size: NonNegativeInt = Field(description=desc.JUNCTION_REGION_SIZE)
 
 
 class SpecificityBlastnFilterDisabled(BaseModel):
+    """Disabled variant of the specificity BLASTN filter; other filter fields from the shipped YAML are ignored."""
+
     model_config = ConfigDict(extra="ignore")
     enabled: Literal[False]
 
@@ -367,6 +398,8 @@ SpecificityBlastnSeedregionSiteFilterConfig = Annotated[
 
 # Variant Filter
 class VariantFilterEnabled(BaseModel):
+    """Enabled variant of the variant filter: checks oligos against known variants in the given VCF files and either flags or removes the overlaps, per ``action``."""
+
     model_config = ConfigDict(extra="forbid")
     enabled: Literal[True]
     reference_variants: Annotated[list[str], Field(min_length=1, description=desc.REFERENCE_VARIANTS)]
@@ -374,6 +407,8 @@ class VariantFilterEnabled(BaseModel):
 
 
 class VariantFilterDisabled(BaseModel):
+    """Disabled variant of the variant filter; other filter fields from the shipped YAML are ignored."""
+
     model_config = ConfigDict(extra="ignore")
     enabled: Literal[False]
 

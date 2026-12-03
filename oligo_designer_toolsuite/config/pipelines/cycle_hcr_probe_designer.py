@@ -133,10 +133,9 @@ class TargetProbes(BaseModel):
 # Readout probes
 ############################################
 
-# The codebook supports both source="load" and source="generate" for CycleHCR. `extra="ignore"`
-# lets the shipped YAML carry both `file` and `min_hamming_distance` under `codebook`.
-# The readout probe table only supports source="load" (generate_readout_probe_table raises
-# FeatureNotImplementedError), so `source` is modelled as Literal["load"] to reject "generate".
+# Both the codebook and the readout_probe_table are modelled as discriminated unions on `source`. The
+# generate variant of the readout_probe_table is a placeholder: generate_readout_probe_table raises
+# FeatureNotImplementedError, so only source="load" produces a usable configuration.
 
 
 class CycleHcrCodebookLoad(BaseModel):

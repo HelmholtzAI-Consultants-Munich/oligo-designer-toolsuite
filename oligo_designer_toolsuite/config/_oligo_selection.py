@@ -13,6 +13,13 @@ import oligo_designer_toolsuite.config._parameter_descriptions as desc
 
 
 class IndependentSetSelection(BaseModel):
+    """Graph-based independent-set selection of oligos per target region.
+
+    Builds a compatibility graph of non-overlapping candidate oligos, enumerates cliques across
+    randomized attempts, and returns the top ``n_sets`` sets ranked by score and diversified by
+    Jaccard overlap. Use for picking multiple alternative oligo sets with controlled similarity.
+    """
+
     model_config = ConfigDict(extra="forbid")
 
     n_sets: PositiveInt = Field(description=desc.N_SETS, json_schema_extra={"x-quick-setting": True})
@@ -31,6 +38,13 @@ class IndependentSetSelection(BaseModel):
 
     @model_validator(mode="after")
     def _check_min_max(self) -> Self:
+        """
+        Ensure ``set_size_min <= set_size_opt`` so the target size is reachable.
+
+        :return: Self, unchanged, to continue Pydantic validation.
+        :rtype: Self
+        :raises ValueError: If ``set_size_min`` exceeds ``set_size_opt``.
+        """
         if self.set_size_min > self.set_size_opt:
             raise ValueError(
                 f"'set_size_min' ({self.set_size_min}) must be <= 'set_size_opt' ({self.set_size_opt})"
@@ -39,6 +53,8 @@ class IndependentSetSelection(BaseModel):
 
 
 class HomogeneousPropertiesSetSelection(BaseModel):
+    """Selection strategy that picks a fixed-size oligo set whose members are as homogeneous as possible across weighted properties (e.g. GC content, Tm)."""
+
     model_config = ConfigDict(extra="forbid")
 
     set_size: PositiveInt = Field(description=desc.SET_SIZE)
