@@ -4,21 +4,12 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    PositiveInt,
     model_validator,
 )
 from typing_extensions import Self
 
-from oligo_designer_toolsuite.config._general_models import (
-    FORWARD_PRIMER_DESC,
-    OLIGO_GENERATION_DESC,
-    PROBE_SET_SELECTION_DESC,
-    PROPERTY_FILTERS_DESC,
-    REQUIRED_PARAMETERS_DESC,
-    REVERSE_PRIMER_DESC,
-    SCHEMA_VERSION_DESC,
-    SPECIFICITY_FILTERS_DESC,
-    TM_PARAMETERS_DESC,
+import oligo_designer_toolsuite.config._parameter_descriptions as desc
+from oligo_designer_toolsuite.config._general import (
     BaseProbabilities,
     General,
     ProtocolMetadata,
@@ -27,14 +18,8 @@ from oligo_designer_toolsuite.config._general_models import (
     TmNNParameters,
     TmSaltCorrectionParameters,
 )
-from oligo_designer_toolsuite.config._oligo_scoring import (
-    GCContentScore,
-    IndependentSetSelection,
-    UTRScore,
-)
-from oligo_designer_toolsuite.config._property_filters import (
-    HARDMASKED_DESC,
-    SOFTMASKED_DESC,
+from oligo_designer_toolsuite.config._oligo_efficiency_filter import GCContentScore, UTRScore
+from oligo_designer_toolsuite.config._oligo_property_filters import (
     ComplementReversePrimerFilterConfig,
     GCClampFilterConfig,
     GCContentFilterConfig,
@@ -46,18 +31,22 @@ from oligo_designer_toolsuite.config._property_filters import (
     SoftMaskedFilterConfig,
     TmFilterConfig,
 )
-from oligo_designer_toolsuite.config._specificity_filters import (
-    SPECIFICITY_PRIMER_DESC,
-    SPECIFICITY_READOUT_DESC,
-    SPECIFICITY_TARGET_DESC,
+from oligo_designer_toolsuite.config._oligo_selection import IndependentSetSelection
+from oligo_designer_toolsuite.config._oligo_specificity_filters import (
     CrossHybridizationBlastnFilterConfig,
-    HybridizationProbesBlastnFilterConfig,
     SpecificityBlastnFilterConfig,
 )
-from oligo_designer_toolsuite.config._types import (
-    DRNAT,
-    LengthMaxT,
-    LengthMinT,
+from oligo_designer_toolsuite.config._parameter_types import (
+    DRNA,
+    ChannelIDs,
+    CodebookFile,
+    InitailNumSequences,
+    NBarcodeRounds,
+    NPseudocolors,
+    OligoLength,
+    OligoLengthMax,
+    OligoLengthMin,
+    ReadoutProbeTableFile,
 )
 
 ############################################
@@ -68,8 +57,8 @@ from oligo_designer_toolsuite.config._types import (
 class TargetProbeOligoGeneration(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    probe_length_min: LengthMinT = Field(json_schema_extra={"x-quick-setting": True})
-    probe_length_max: LengthMaxT = Field(json_schema_extra={"x-quick-setting": True})
+    probe_length_min: OligoLengthMin = Field(json_schema_extra={"x-quick-setting": True})
+    probe_length_max: OligoLengthMax = Field(json_schema_extra={"x-quick-setting": True})
 
     @model_validator(mode="after")
     def _check_min_max(self) -> Self:
@@ -83,38 +72,48 @@ class TargetProbeOligoGeneration(BaseModel):
 class TargetProbePropertyFilter(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    isoform_consensus_filter: IsoformConsensusFilterConfig
-    hard_masked_sequences_filter: HardMaskedFilterConfig = Field(description=HARDMASKED_DESC)
-    soft_masked_sequences_filter: SoftMaskedFilterConfig = Field(description=SOFTMASKED_DESC)
-    homopolymeric_runs_filter: HomopolymericRunsFilterConfig
-    GC_content_filter: GCContentFilterConfig
-    secondary_structure_filter: SecondaryStructureFilterConfig
+    isoform_consensus_filter: IsoformConsensusFilterConfig = Field(description=desc.ISOFORM_CONSENSUS_FILTER)
+    hard_masked_sequences_filter: HardMaskedFilterConfig = Field(
+        description=desc.HARD_MASKED_SEQUENCES_FILTER
+    )
+    soft_masked_sequences_filter: SoftMaskedFilterConfig = Field(
+        description=desc.SOFT_MASKED_SEQUENCES_FILTER
+    )
+    homopolymeric_runs_filter: HomopolymericRunsFilterConfig = Field(
+        description=desc.HOMOPOLYMERIC_RUNS_FILTER
+    )
+    GC_content_filter: GCContentFilterConfig = Field(description=desc.GC_CONTENT_FILTER)
+    secondary_structure_filter: SecondaryStructureFilterConfig = Field(
+        description=desc.SECONDARY_STRUCTURE_FILTER
+    )
 
 
 class TargetProbeSpecificityFilter(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     specificity_blastn_filter: SpecificityBlastnFilterConfig = Field(
-        description=SPECIFICITY_TARGET_DESC,
+        description=desc.SPECIFICITY_BLASTN_FILTER
     )
-    cross_hybridization_blastn_filter: CrossHybridizationBlastnFilterConfig
+    cross_hybridization_blastn_filter: CrossHybridizationBlastnFilterConfig = Field(
+        description=desc.CROSS_HYBRIDIZATION_BLASTN_FILTER
+    )
 
 
 class TargetProbeProbeSetSelection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    independent_set_selection: IndependentSetSelection
-    GC_content_score: GCContentScore
-    UTR_score: UTRScore
+    independent_set_selection: IndependentSetSelection = Field(description=desc.INDEPENDENT_SET_SELECTION)
+    GC_content_score: GCContentScore = Field(description=desc.GC_CONTENT_SCORE)
+    UTR_score: UTRScore = Field(description=desc.UTR_SCORE)
 
 
 class TargetProbes(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    oligo_generation: TargetProbeOligoGeneration = Field(description=OLIGO_GENERATION_DESC)
-    property_filters: TargetProbePropertyFilter = Field(description=PROPERTY_FILTERS_DESC)
-    specificity_filters: TargetProbeSpecificityFilter = Field(description=SPECIFICITY_FILTERS_DESC)
-    probe_set_selection: TargetProbeProbeSetSelection = Field(description=PROBE_SET_SELECTION_DESC)
+    oligo_generation: TargetProbeOligoGeneration = Field(description=desc.OLIGO_GENERATION)
+    property_filters: TargetProbePropertyFilter = Field(description=desc.PROPERTY_FILTERS)
+    specificity_filters: TargetProbeSpecificityFilter = Field(description=desc.SPECIFICITY_FILTERS)
+    probe_set_selection: TargetProbeProbeSetSelection = Field(description=desc.PROBE_SET_SELECTION)
 
 
 ############################################
@@ -129,106 +128,90 @@ class TargetProbes(BaseModel):
 class SeqfishPlusCodebookBase(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    n_barcode_rounds: PositiveInt = Field(
-        description="Number of barcode rounds. Equals active bits per gene and readout overhangs per encoding probe (first half 5' of target, second half 3').",
-        json_schema_extra={"x-quick-setting": True},
-    )
-    n_pseudocolors: PositiveInt = Field(
-        description="Number of pseudocolors per round.",
-        json_schema_extra={"x-quick-setting": True},
-    )
-    channels_ids: list[str] = Field(
-        description="Fluorescence channels used in the experiment.",
-        json_schema_extra={"x-quick-setting": True},
-    )
+    n_barcode_rounds: NBarcodeRounds = Field(json_schema_extra={"x-quick-setting": True})
+    n_pseudocolors: NPseudocolors = Field(json_schema_extra={"x-quick-setting": True})
+    channels_ids: ChannelIDs = Field(json_schema_extra={"x-quick-setting": True})
 
 
 class SeqfishPlusCodebookLoad(SeqfishPlusCodebookBase):
-    source: Literal["load"]
-    file: str = Field(
-        description="Only used when source = load. Path to the codebook file (csv/tsv): columns = 'bits', rows = 'gene_name'; entries are 0/1 bit-encodings for each gene."
-    )
+    source: Literal["load"] = Field(description=desc.SOURCE)
+    codebook_file: CodebookFile
 
 
 class SeqfishPlusCodebookGenerate(SeqfishPlusCodebookBase):
-    source: Literal["generate"]
+    source: Literal["generate"] = Field(description=desc.SOURCE)
 
 
+# use this order so that react-jsonschema-forms in ODT-Cloud selects the first
 SeqfishPlusCodebook = Annotated[
-    # use this order so that react-jsonschema-forms in ODT-Cloud selects the first
-    # model as a default when no defaults are specified (as is currently the case)
-    SeqfishPlusCodebookGenerate | SeqfishPlusCodebookLoad,
-    Field(discriminator="source"),
+    SeqfishPlusCodebookGenerate | SeqfishPlusCodebookLoad, Field(discriminator="source")
 ]
-
-
-class SeqfishPlusReadoutProbeTableLoad(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    source: Literal["load"]
-    file: str = Field(
-        description="Only used when source = load. Path to the bit-indexed readout probe table (csv/tsv) with columns 'barcode_round', 'pseudocolor', 'channel', and 'readout_probe_sequence'."
-    )
 
 
 class SeqfishPlusReadoutProbeOligoGeneration(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    probe_length: PositiveInt = Field(
-        description="Length (bases) of each random readout probe.",
-    )
-    base_probabilities: BaseProbabilities = Field(
-        description="Per-base probability used to generate random readout-probe sequences.",
-    )
-    initial_num_sequences: PositiveInt = Field(
-        description="Number of random sequences to generate before filtering.",
-    )
+    probe_length: OligoLength
+    base_probabilities: BaseProbabilities = Field(description=desc.BASE_PROBABILITIES)
+    initial_num_sequences: InitailNumSequences
 
 
 class SeqfishPlusReadoutProbePropertyFilter(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    homopolymeric_runs_filter: HomopolymericRunsFilterConfig
-    GC_content_filter: GCContentFilterConfig
+    homopolymeric_runs_filter: HomopolymericRunsFilterConfig = Field(
+        description=desc.HOMOPOLYMERIC_RUNS_FILTER
+    )
+    GC_content_filter: GCContentFilterConfig = Field(description=desc.GC_CONTENT_FILTER)
 
 
 class SeqfishPlusReadoutProbeSpecificityFilter(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     specificity_blastn_filter: SpecificityBlastnFilterConfig = Field(
-        description=SPECIFICITY_READOUT_DESC,
+        description=desc.SPECIFICITY_BLASTN_FILTER
     )
-    cross_hybridization_blastn_filter: CrossHybridizationBlastnFilterConfig
+    cross_hybridization_blastn_filter: CrossHybridizationBlastnFilterConfig = Field(
+        description=desc.CROSS_HYBRIDIZATION_BLASTN_FILTER
+    )
+
+
+class SeqfishPlusReadoutProbeTableLoad(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source: Literal["load"] = Field(description=desc.SOURCE)
+    readout_probe_table_file: ReadoutProbeTableFile
 
 
 class SeqfishPlusReadoutProbeTableGenerate(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    source: Literal["generate"]
-    oligo_generation: SeqfishPlusReadoutProbeOligoGeneration = Field(json_schema_extra={"x-collapsed": True})
+    source: Literal["generate"] = Field(description=desc.SOURCE)
+    oligo_generation: SeqfishPlusReadoutProbeOligoGeneration = Field(
+        description=desc.OLIGO_GENERATION, json_schema_extra={"x-collapsed": True}
+    )
     property_filters: SeqfishPlusReadoutProbePropertyFilter = Field(
-        description=PROPERTY_FILTERS_DESC,
+        description=desc.PROPERTY_FILTERS,
         json_schema_extra={"x-collapsed": True},
     )
     specificity_filters: SeqfishPlusReadoutProbeSpecificityFilter = Field(
-        description=SPECIFICITY_FILTERS_DESC,
+        description=desc.SPECIFICITY_FILTERS,
         json_schema_extra={"x-collapsed": True},
     )
 
 
+# use this order so that react-jsonschema-forms in ODT-Cloud selects the first
+# model as a default when no defaults are specified (as is currently the case)
 SeqfishPlusReadoutProbeTable = Annotated[
-    # use this order so that react-jsonschema-forms in ODT-Cloud selects the first
-    # model as a default when no defaults are specified (as is currently the case)
-    SeqfishPlusReadoutProbeTableGenerate | SeqfishPlusReadoutProbeTableLoad,
-    Field(discriminator="source"),
+    SeqfishPlusReadoutProbeTableGenerate | SeqfishPlusReadoutProbeTableLoad, Field(discriminator="source")
 ]
 
 
 class ReadoutProbes(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    codebook: SeqfishPlusCodebook
-    readout_probe_table: SeqfishPlusReadoutProbeTable
+    codebook: SeqfishPlusCodebook = Field(description=desc.CODEBOOK)
+    readout_probe_table: SeqfishPlusReadoutProbeTable = Field(description=desc.READOUT_PROBE_TABLE)
 
 
 ############################################
@@ -241,97 +224,105 @@ class ReadoutProbes(BaseModel):
 # (generate_reverse_primer raises FeatureNotImplementedError).
 
 
-class SeqfishPlusForwardPrimerLoad(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    source: Literal["load"]
-    sequence: DRNAT = Field(description="Only used when source = load.")
-
-
 class SeqfishPlusForwardPrimerOligoGeneration(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    probe_length: PositiveInt = Field(
-        description="Length (bases) of each generated primer.",
-    )
-    base_probabilities: BaseProbabilities = Field(
-        description="Per-base probability used to generate random primer sequences.",
-    )
-    initial_num_sequences: PositiveInt = Field(
-        description="Number of random sequences to generate before filtering.",
-    )
+    probe_length: OligoLength
+    base_probabilities: BaseProbabilities = Field(description=desc.BASE_PROBABILITIES)
+    initial_num_sequences: InitailNumSequences
 
 
 class SeqfishPlusForwardPrimerPropertyFilter(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    homopolymeric_runs_filter: HomopolymericRunsFilterConfig
-    GC_content_filter: GCContentFilterConfig
-    GC_clamp_filter: GCClampFilterConfig
-    self_complementarity_filter: SelfComplementarityFilterConfig
-    complement_reverse_primer_filter: ComplementReversePrimerFilterConfig
-    Tm_filter: TmFilterConfig
-    secondary_structure_filter: SecondaryStructureFilterConfig
+    homopolymeric_runs_filter: HomopolymericRunsFilterConfig = Field(
+        description=desc.HOMOPOLYMERIC_RUNS_FILTER
+    )
+    GC_content_filter: GCContentFilterConfig = Field(description=desc.GC_CONTENT_FILTER)
+    GC_clamp_filter: GCClampFilterConfig = Field(description=desc.GC_CLAMP_FILTER)
+    self_complementarity_filter: SelfComplementarityFilterConfig = Field(
+        description=desc.SELF_COMPLEMENTARITY_FILTER
+    )
+    complement_reverse_primer_filter: ComplementReversePrimerFilterConfig = Field(
+        description=desc.COMPLEMENT_REVERSE_PRIMER_FILTER
+    )
+    Tm_filter: TmFilterConfig = Field(description=desc.TM_FILTER)
+    secondary_structure_filter: SecondaryStructureFilterConfig = Field(
+        description=desc.SECONDARY_STRUCTURE_FILTER
+    )
 
 
 class SeqfishPlusForwardPrimerSpecificityFilter(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     specificity_blastn_filter: SpecificityBlastnFilterConfig = Field(
-        description=SPECIFICITY_PRIMER_DESC,
+        description=desc.SPECIFICITY_BLASTN_FILTER,
     )
-    hybridization_probes_blastn_filter: HybridizationProbesBlastnFilterConfig
+    hybridization_probes_blastn_filter: SpecificityBlastnFilterConfig = Field(
+        description=desc.SPECIFICITY_BLASTN_FILTER,
+    )
 
 
 class SeqfishPlusForwardPrimerTmParameters(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    Tm_NN_parameters: TmNNParameters
-    Tm_chem_correction_parameters: TmChemCorrectionParameters
-    Tm_salt_correction_parameters: TmSaltCorrectionParameters
+    Tm_NN_parameters: TmNNParameters = Field(description=desc.TM_NN_PARAMETERS)
+    Tm_chem_correction_parameters: TmChemCorrectionParameters = Field(
+        description=desc.TM_CHEM_CORRECTION_PARAMETERS
+    )
+    Tm_salt_correction_parameters: TmSaltCorrectionParameters = Field(
+        description=desc.TM_SALT_CORRECTION_PARAMETERS
+    )
+
+
+class SeqfishPlusForwardPrimerLoad(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    source: Literal["load"] = Field(description=desc.SOURCE)
+    sequence: DRNA = Field(description=desc.SEQUENCE)
 
 
 class SeqfishPlusForwardPrimerGenerate(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    source: Literal["generate"]
-    oligo_generation: SeqfishPlusForwardPrimerOligoGeneration = Field(json_schema_extra={"x-collapsed": True})
+    source: Literal["generate"] = Field(description=desc.SOURCE)
+    oligo_generation: SeqfishPlusForwardPrimerOligoGeneration = Field(
+        description=desc.OLIGO_GENERATION,
+        json_schema_extra={"x-collapsed": True},
+    )
     property_filters: SeqfishPlusForwardPrimerPropertyFilter = Field(
-        description=PROPERTY_FILTERS_DESC,
+        description=desc.PROPERTY_FILTERS,
         json_schema_extra={"x-collapsed": True},
     )
     specificity_filters: SeqfishPlusForwardPrimerSpecificityFilter = Field(
-        description=SPECIFICITY_FILTERS_DESC,
+        description=desc.SPECIFICITY_FILTERS,
         json_schema_extra={"x-collapsed": True},
     )
     Tm_parameters: SeqfishPlusForwardPrimerTmParameters = Field(
-        description=TM_PARAMETERS_DESC,
+        description=desc.TM_PARAMETERS,
         json_schema_extra={"x-collapsed": True},
     )
 
 
+# use this order so that react-jsonschema-forms in ODT-Cloud selects the first
+# model as a default when no defaults are specified (as is currently the case)
 SeqfishPlusForwardPrimer = Annotated[
-    # use this order so that react-jsonschema-forms in ODT-Cloud selects the first
-    # model as a default when no defaults are specified (as is currently the case)
-    SeqfishPlusForwardPrimerGenerate | SeqfishPlusForwardPrimerLoad,
-    Field(discriminator="source"),
+    SeqfishPlusForwardPrimerGenerate | SeqfishPlusForwardPrimerLoad, Field(discriminator="source")
 ]
 
 
 class SeqfishPlusReversePrimer(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    source: Literal["load"]
-    sequence: DRNAT = Field(
-        description="Reverse complement of 20 nt T7 promoter sequence. Only used when source = load.",
-    )
+    source: Literal["load"] = Field(description=desc.SOURCE)
+    sequence: DRNA = Field(description=desc.SEQUENCE)
 
 
 class Primers(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    forward_primer: SeqfishPlusForwardPrimer = Field(description=FORWARD_PRIMER_DESC)
-    reverse_primer: SeqfishPlusReversePrimer = Field(description=REVERSE_PRIMER_DESC)
+    forward_primer: SeqfishPlusForwardPrimer = Field(description=desc.FORWARD_PRIMER)
+    reverse_primer: SeqfishPlusReversePrimer = Field(description=desc.REVERSE_PRIMER)
 
 
 ############################################
@@ -342,7 +333,7 @@ class Primers(BaseModel):
 # The front end builds its form from this, so `general` stays out of it.
 class SeqfishPlusProbeDesignerConfigBase(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    schema_version: Literal[2] = Field(description=SCHEMA_VERSION_DESC)
+    schema_version: Literal[2]
     target_probes: TargetProbes
     readout_probes: ReadoutProbes
     primers: Primers
@@ -352,4 +343,4 @@ class SeqfishPlusProbeDesignerConfig(SeqfishPlusProbeDesignerConfigBase):
     general: General
     metadata: ProtocolMetadata
 
-    required_parameters: RequiredParameters = Field(description=REQUIRED_PARAMETERS_DESC)
+    required_parameters: RequiredParameters

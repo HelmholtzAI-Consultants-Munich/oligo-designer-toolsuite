@@ -1,26 +1,15 @@
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    NonNegativeFloat,
-    NonNegativeInt,
-    PositiveInt,
     model_validator,
 )
 from typing_extensions import Self
 
-from oligo_designer_toolsuite.config._general_models import (
-    OLIGO_GENERATION_DESC,
-    PROBE_SET_SELECTION_DESC,
-    PROPERTY_FILTERS_DESC,
-    REQUIRED_PARAMETERS_DESC,
-    SCHEMA_VERSION_DESC,
-    SPECIFICITY_FILTERS_DESC,
-    TM_PARAMETERS_DESC,
-    BlastnHitParameters,
-    BlastnSearchParameters,
+import oligo_designer_toolsuite.config._parameter_descriptions as desc
+from oligo_designer_toolsuite.config._general import (
     General,
     ProtocolMetadata,
     RequiredParameters,
@@ -28,15 +17,12 @@ from oligo_designer_toolsuite.config._general_models import (
     TmNNParameters,
     TmSaltCorrectionParameters,
 )
-from oligo_designer_toolsuite.config._oligo_scoring import (
+from oligo_designer_toolsuite.config._oligo_efficiency_filter import (
     GCContentScoreNormalized,
-    IndependentSetSelection,
     IsoformConsensusScore,
     TmScoreNormalized,
 )
-from oligo_designer_toolsuite.config._property_filters import (
-    HARDMASKED_DESC,
-    SOFTMASKED_DESC,
+from oligo_designer_toolsuite.config._oligo_property_filters import (
     GCContentFilterConfig,
     HardMaskedFilterConfig,
     HomopolymericRunsFilterConfig,
@@ -44,53 +30,22 @@ from oligo_designer_toolsuite.config._property_filters import (
     SoftMaskedFilterConfig,
     TmFilterConfig,
 )
-from oligo_designer_toolsuite.config._specificity_filters import (
-    SPECIFICITY_HIT_PARAMS_DESC,
-    SPECIFICITY_SEARCH_PARAMS_DESC,
-    SPECIFICITY_TARGET_DESC,
+from oligo_designer_toolsuite.config._oligo_selection import IndependentSetSelection
+from oligo_designer_toolsuite.config._oligo_specificity_filters import (
     CrossHybridizationBlastnFilterConfig,
-    SpecificityBlastnFilterDisabled,
-    SpecificityBlastnFilterEnabled,
+    SpecificityBlastnSeedregionSiteFilterConfig,
 )
-from oligo_designer_toolsuite.config._types import (
-    LengthMaxT,
-    LengthMinT,
-    TmMaxT,
-    TmMinT,
-    TmOptT,
+from oligo_designer_toolsuite.config._parameter_types import (
+    ArmLengthMin,
+    MinThymins,
+    OligoLengthMax,
+    OligoLengthMin,
+    TmDifMax,
+    TmMax,
+    TmMin,
+    TmOpt,
+    UDistance,
 )
-
-PADLOCK_ARMS_PROPERTIES_DESC = "Parameters that determine properties of the padlock arms."
-DETECTION_OLIGO_GENERATION_DESC = "Parameters that determine length and melting temperature of the probes."
-
-############################################
-# SCRINSHOT-specific overrides
-############################################
-
-
-class ScrinshotSpecificityBlastnFilterEnabled(SpecificityBlastnFilterEnabled):
-    search_parameters: BlastnSearchParameters = Field(
-        description=SPECIFICITY_SEARCH_PARAMS_DESC,
-        json_schema_extra={"x-collapsed": True},
-    )
-    hit_parameters: BlastnHitParameters = Field(
-        description=SPECIFICITY_HIT_PARAMS_DESC,
-    )
-    ligation_region_size: NonNegativeInt = Field(
-        description=(
-            "Size of the seed region around the ligation site for BLASTN seed-region filtering. "
-            "If > 0, seed-based filtering is applied around the ligation site, removing all probes"
-            "where BLASTN hits cover the junction region regardless of the "
-            "coverage threshold. If 0, full-length specificity filtering is performed instead."
-        ),
-    )
-
-
-ScrinshotSpecificityBlastnFilterConfig = Annotated[
-    ScrinshotSpecificityBlastnFilterEnabled | SpecificityBlastnFilterDisabled,
-    Field(discriminator="enabled", description=SPECIFICITY_TARGET_DESC),
-]
-
 
 ############################################
 # Target probe
@@ -100,8 +55,8 @@ ScrinshotSpecificityBlastnFilterConfig = Annotated[
 class TargetProbeOligoGeneration(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    probe_length_min: LengthMinT = Field(json_schema_extra={"x-quick-setting": True})
-    probe_length_max: LengthMaxT = Field(json_schema_extra={"x-quick-setting": True})
+    probe_length_min: OligoLengthMin = Field(json_schema_extra={"x-quick-setting": True})
+    probe_length_max: OligoLengthMax = Field(json_schema_extra={"x-quick-setting": True})
 
     @model_validator(mode="after")
     def _check_min_max(self) -> Self:
@@ -115,20 +70,16 @@ class TargetProbeOligoGeneration(BaseModel):
 class PadlockArmsProperties(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    length_min: PositiveInt = Field(
-        description="Minimum length (bases) for each padlock arm.",
-    )
-    Tm_dif_max: NonNegativeFloat = Field(
-        description="Maximum Tm difference (°C) between the two padlock arms.",
-    )
-    Tm_min: TmMinT
-    Tm_max: TmMaxT
+    arm_length_min: ArmLengthMin
+    arm_Tm_dif_max: TmDifMax
+    arm_Tm_min: TmMin
+    arm_Tm_max: TmMax
 
     @model_validator(mode="after")
     def _check_min_max(self) -> Self:
-        if self.Tm_min > self.Tm_max:
+        if self.arm_Tm_min > self.arm_Tm_max:
             raise ValueError(
-                f"'padlock_arm_Tm_min' ({self.Tm_min}) must be <= 'padlock_arm_Tm_max' ({self.Tm_max})"
+                f"'padlock_arm_Tm_min' ({self.arm_Tm_min}) must be <= 'padlock_arm_Tm_max' ({self.arm_Tm_max})"
             )
         return self
 
@@ -136,47 +87,61 @@ class PadlockArmsProperties(BaseModel):
 class TargetProbePropertyFilter(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    isoform_consensus_filter: IsoformConsensusFilterConfig
-    hard_masked_sequences_filter: HardMaskedFilterConfig = Field(description=HARDMASKED_DESC)
-    soft_masked_sequences_filter: SoftMaskedFilterConfig = Field(description=SOFTMASKED_DESC)
-    homopolymeric_runs_filter: HomopolymericRunsFilterConfig
-    GC_content_filter: GCContentFilterConfig
-    Tm_filter: TmFilterConfig
+    isoform_consensus_filter: IsoformConsensusFilterConfig = Field(description=desc.ISOFORM_CONSENSUS_FILTER)
+    hard_masked_sequences_filter: HardMaskedFilterConfig = Field(
+        description=desc.HARD_MASKED_SEQUENCES_FILTER
+    )
+    soft_masked_sequences_filter: SoftMaskedFilterConfig = Field(
+        description=desc.SOFT_MASKED_SEQUENCES_FILTER
+    )
+    homopolymeric_runs_filter: HomopolymericRunsFilterConfig = Field(
+        description=desc.HOMOPOLYMERIC_RUNS_FILTER
+    )
+    GC_content_filter: GCContentFilterConfig = Field(description=desc.GC_CONTENT_FILTER)
+    Tm_filter: TmFilterConfig = Field(description=desc.TM_FILTER)
 
 
 class TargetProbeSpecificityFilter(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    specificity_blastn_filter: ScrinshotSpecificityBlastnFilterConfig
-    cross_hybridization_blastn_filter: CrossHybridizationBlastnFilterConfig
+    specificity_blastn_filter: SpecificityBlastnSeedregionSiteFilterConfig = Field(
+        description=desc.SPECIFICITY_BLASTN_FILTER
+    )
+    cross_hybridization_blastn_filter: CrossHybridizationBlastnFilterConfig = Field(
+        description=desc.CROSS_HYBRIDIZATION_BLASTN_FILTER
+    )
 
 
 class TargetProbeProbeSetSelection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    independent_set_selection: IndependentSetSelection
-    isoform_consensus_score: IsoformConsensusScore
-    GC_content_score: GCContentScoreNormalized
-    Tm_score: TmScoreNormalized
+    independent_set_selection: IndependentSetSelection = Field(description=desc.INDEPENDENT_SET_SELECTION)
+    isoform_consensus_score: IsoformConsensusScore = Field(description=desc.ISOFORM_CONSENSUS_SCORE)
+    GC_content_score: GCContentScoreNormalized = Field(description=desc.GC_CONTENT_SCORE)
+    Tm_score: TmScoreNormalized = Field(description=desc.TM_SCORE)
 
 
 class TargetProbeTmParameters(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    Tm_NN_parameters: TmNNParameters
-    Tm_chem_correction_parameters: TmChemCorrectionParameters
-    Tm_salt_correction_parameters: TmSaltCorrectionParameters
+    Tm_NN_parameters: TmNNParameters = Field(description=desc.TM_NN_PARAMETERS)
+    Tm_chem_correction_parameters: TmChemCorrectionParameters = Field(
+        description=desc.TM_CHEM_CORRECTION_PARAMETERS
+    )
+    Tm_salt_correction_parameters: TmSaltCorrectionParameters = Field(
+        description=desc.TM_SALT_CORRECTION_PARAMETERS
+    )
 
 
 class TargetProbes(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    oligo_generation: TargetProbeOligoGeneration = Field(description=OLIGO_GENERATION_DESC)
-    padlock_arms_properties: PadlockArmsProperties = Field(description=PADLOCK_ARMS_PROPERTIES_DESC)
-    property_filters: TargetProbePropertyFilter = Field(description=PROPERTY_FILTERS_DESC)
-    specificity_filters: TargetProbeSpecificityFilter = Field(description=SPECIFICITY_FILTERS_DESC)
-    probe_set_selection: TargetProbeProbeSetSelection = Field(description=PROBE_SET_SELECTION_DESC)
-    Tm_parameters: TargetProbeTmParameters = Field(description=TM_PARAMETERS_DESC)
+    oligo_generation: TargetProbeOligoGeneration = Field(description=desc.OLIGO_GENERATION)
+    padlock_arms_properties: PadlockArmsProperties = Field(description=desc.PADLOCK_ARMS_PROPERTIES)
+    property_filters: TargetProbePropertyFilter = Field(description=desc.PROPERTY_FILTERS)
+    specificity_filters: TargetProbeSpecificityFilter = Field(description=desc.SPECIFICITY_FILTERS)
+    probe_set_selection: TargetProbeProbeSetSelection = Field(description=desc.PROBE_SET_SELECTION)
+    Tm_parameters: TargetProbeTmParameters = Field(description=desc.TM_PARAMETERS)
 
 
 ############################################
@@ -187,17 +152,11 @@ class TargetProbes(BaseModel):
 class DetectionOligoOligoGeneration(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    min_thymines: PositiveInt = Field(
-        description="Minimal number of thymines (T) in the detection oligo (required for UNG cleavage after U-substitution).",
-        json_schema_extra={"x-quick-setting": True},
-    )
-    oligo_length_min: LengthMinT = Field(json_schema_extra={"x-quick-setting": True})
-    oligo_length_max: LengthMaxT = Field(json_schema_extra={"x-quick-setting": True})
-    U_distance: PositiveInt = Field(
-        description="Preferred minimum distance (bases) between consecutive uracils.",
-        json_schema_extra={"x-quick-setting": True},
-    )
-    Tm_opt: TmOptT
+    min_thymines: MinThymins = Field(json_schema_extra={"x-quick-setting": True})
+    oligo_length_min: OligoLengthMin = Field(json_schema_extra={"x-quick-setting": True})
+    oligo_length_max: OligoLengthMax = Field(json_schema_extra={"x-quick-setting": True})
+    U_distance: UDistance = Field(json_schema_extra={"x-quick-setting": True})
+    Tm_opt: TmOpt
 
     @model_validator(mode="after")
     def _check_min_max(self) -> Self:
@@ -211,16 +170,20 @@ class DetectionOligoOligoGeneration(BaseModel):
 class DetectionOligoTmParameters(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    Tm_NN_parameters: TmNNParameters
-    Tm_chem_correction_parameters: TmChemCorrectionParameters
-    Tm_salt_correction_parameters: TmSaltCorrectionParameters
+    Tm_NN_parameters: TmNNParameters = Field(description=desc.TM_NN_PARAMETERS)
+    Tm_chem_correction_parameters: TmChemCorrectionParameters = Field(
+        description=desc.TM_CHEM_CORRECTION_PARAMETERS
+    )
+    Tm_salt_correction_parameters: TmSaltCorrectionParameters = Field(
+        description=desc.TM_SALT_CORRECTION_PARAMETERS
+    )
 
 
 class DetectionOligo(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    oligo_generation: DetectionOligoOligoGeneration = Field(description=DETECTION_OLIGO_GENERATION_DESC)
-    Tm_parameters: DetectionOligoTmParameters = Field(description=TM_PARAMETERS_DESC)
+    oligo_generation: DetectionOligoOligoGeneration = Field(description=desc.OLIGO_GENERATION)
+    Tm_parameters: DetectionOligoTmParameters = Field(description=desc.TM_PARAMETERS)
 
 
 ############################################
@@ -231,7 +194,8 @@ class DetectionOligo(BaseModel):
 # The front end builds its form from this, so `general` stays out of it.
 class ScrinshotProbeDesignerConfigBase(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    schema_version: Literal[2] = Field(description=SCHEMA_VERSION_DESC)
+
+    schema_version: Literal[2]
     target_probes: TargetProbes
     detection_oligo: DetectionOligo
 
@@ -239,5 +203,4 @@ class ScrinshotProbeDesignerConfigBase(BaseModel):
 class ScrinshotProbeDesignerConfig(ScrinshotProbeDesignerConfigBase):
     general: General
     metadata: ProtocolMetadata
-
-    required_parameters: RequiredParameters = Field(description=REQUIRED_PARAMETERS_DESC)
+    required_parameters: RequiredParameters
