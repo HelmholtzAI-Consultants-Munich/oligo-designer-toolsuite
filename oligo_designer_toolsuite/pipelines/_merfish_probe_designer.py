@@ -1021,8 +1021,8 @@ class TargetProbeDesigner:
 
         if secondary_structure_filter["enabled"]:
             secondary_structure = SecondaryStructureFilter(
-                T=secondary_structure_filter["T"],
-                thr_DG=secondary_structure_filter["thr_DG"],
+                T=secondary_structure_filter["temperature"],
+                thr_DG=secondary_structure_filter["thr_delta_G"],
             )
             filters.append(secondary_structure)
 
@@ -1084,8 +1084,8 @@ class TargetProbeDesigner:
             )
             specificity = BlastNFilter(
                 remove_hits=True,
-                search_parameters=specificity_blastn_filter["search_parameters"],
-                hit_parameters=specificity_blastn_filter["hit_parameters"],
+                blastn_search_parameters=specificity_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=specificity_blastn_filter["blastn_hit_parameters"],
                 filter_name="specificity_blastn_filter",
                 dir_output=self.dir_output,
             )
@@ -1096,8 +1096,8 @@ class TargetProbeDesigner:
         if cross_hybridization_blastn_filter["enabled"]:
             cross_hybridization_aligner = BlastNFilter(
                 remove_hits=True,
-                search_parameters=cross_hybridization_blastn_filter["search_parameters"],
-                hit_parameters=cross_hybridization_blastn_filter["hit_parameters"],
+                blastn_search_parameters=cross_hybridization_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=cross_hybridization_blastn_filter["blastn_hit_parameters"],
                 filter_name="cross_hybridization_blastn_filter",
                 dir_output=self.dir_output,
             )
@@ -1469,11 +1469,15 @@ class ReadoutProbeDesigner:
 
         oligo_database = self._create_oligo_sets(
             oligo_database=oligo_database,
-            set_size=readout_probe_parameters["probe_set_selection"]["set_size"],
-            homogeneous_properties_weights=readout_probe_parameters["probe_set_selection"][
-                "homogeneous_properties_weights"
+            set_size=readout_probe_parameters["probe_set_selection"]["homogeneous_properties_set_selection"][
+                "set_size"
             ],
-            n_combinations=readout_probe_parameters["probe_set_selection"]["n_combinations"],
+            homogeneous_properties_weights=readout_probe_parameters["probe_set_selection"][
+                "homogeneous_properties_set_selection"
+            ]["homogeneous_properties_weights"],
+            n_combinations=readout_probe_parameters["probe_set_selection"][
+                "homogeneous_properties_set_selection"
+            ]["n_combinations"],
             Tm_parameters=readout_probe_parameters["probe_set_selection"]["Tm_parameters"],
             Tm_chem_correction_parameters=readout_probe_parameters["probe_set_selection"][
                 "Tm_chem_correction_parameters"
@@ -1736,8 +1740,8 @@ class ReadoutProbeDesigner:
                 database_overwrite=False,
             )
             specificity = BlastNFilter(
-                search_parameters=specificity_blastn_filter["search_parameters"],
-                hit_parameters=specificity_blastn_filter["hit_parameters"],
+                blastn_search_parameters=specificity_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=specificity_blastn_filter["blastn_hit_parameters"],
                 filter_name="readout_probes_blastn_specificity",
                 dir_output=self.dir_output,
             )
@@ -1747,8 +1751,8 @@ class ReadoutProbeDesigner:
 
         if cross_hybridization_blastn_filter["enabled"]:
             cross_hybridization_aligner = BlastNFilter(
-                search_parameters=cross_hybridization_blastn_filter["search_parameters"],
-                hit_parameters=cross_hybridization_blastn_filter["hit_parameters"],
+                blastn_search_parameters=cross_hybridization_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=cross_hybridization_blastn_filter["blastn_hit_parameters"],
                 filter_name="readout_probes_blastn_crosshybridization",
                 dir_output=self.dir_output,
             )
@@ -2275,8 +2279,8 @@ class PrimerDesigner:
 
         if secondary_structure_filter["enabled"]:
             secondary_structure = SecondaryStructureFilter(
-                T=secondary_structure_filter["T"],
-                thr_DG=secondary_structure_filter["thr_DG"],
+                T=secondary_structure_filter["temperature"],
+                thr_DG=secondary_structure_filter["thr_delta_G"],
             )
             filters.append(secondary_structure)
 
@@ -2340,8 +2344,8 @@ class PrimerDesigner:
                 database_overwrite=True,
             )
             specificity_refrence = BlastNFilter(
-                search_parameters=specificity_blastn_filter["search_parameters"],
-                hit_parameters=specificity_blastn_filter["hit_parameters"],
+                blastn_search_parameters=specificity_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=specificity_blastn_filter["blastn_hit_parameters"],
                 filter_name="primer_blastn_specificity_reference",
                 dir_output=self.dir_output,
             )
@@ -2359,8 +2363,8 @@ class PrimerDesigner:
                 database_overwrite=True,
             )
             specificity_hybridization_probes = BlastNFilter(
-                search_parameters=hybridization_probes_blastn_filter["search_parameters"],
-                hit_parameters=hybridization_probes_blastn_filter["hit_parameters"],
+                blastn_search_parameters=hybridization_probes_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=hybridization_probes_blastn_filter["blastn_hit_parameters"],
                 filter_name="primer_blastn_specificity_hybridization_probes",
                 dir_output=self.dir_output,
             )
@@ -2560,16 +2564,12 @@ def _preprocess_config(config_validated: MerfishProbeDesignerConfig) -> dict[str
         ]["readout_probe_table"]["Tm_parameters"]["Tm_NN_parameters"]
         config["readout_probes"]["readout_probe_table"]["probe_set_selection"][
             "Tm_chem_correction_parameters"
-        ] = config["readout_probes"]["readout_probe_table"]["Tm_parameters"][
-            "Tm_chem_correction_parameters"
-        ][
+        ] = config["readout_probes"]["readout_probe_table"]["Tm_parameters"]["Tm_chem_correction_parameters"][
             "parameters"
         ]
         config["readout_probes"]["readout_probe_table"]["probe_set_selection"][
             "Tm_salt_correction_parameters"
-        ] = config["readout_probes"]["readout_probe_table"]["Tm_parameters"][
-            "Tm_salt_correction_parameters"
-        ][
+        ] = config["readout_probes"]["readout_probe_table"]["Tm_parameters"]["Tm_salt_correction_parameters"][
             "parameters"
         ]
 

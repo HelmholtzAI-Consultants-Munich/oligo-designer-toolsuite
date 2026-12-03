@@ -715,8 +715,8 @@ class TargetProbeDesigner:
 
         if secondary_structure_filter["enabled"]:
             secondary_structure = SecondaryStructureFilter(
-                T=secondary_structure_filter["T"],
-                thr_DG=secondary_structure_filter["thr_DG"],
+                T=secondary_structure_filter["temperature"],
+                thr_DG=secondary_structure_filter["thr_delta_G"],
             )
             filters.append(secondary_structure)
 
@@ -815,8 +815,8 @@ class TargetProbeDesigner:
             )
             specificity = BlastNFilter(
                 remove_hits=True,
-                search_parameters=specificity_blastn_filter["search_parameters"],
-                hit_parameters=specificity_blastn_filter["hit_parameters"],
+                blastn_search_parameters=specificity_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=specificity_blastn_filter["blastn_hit_parameters"],
                 filter_name="specificity_blastn_filter",
                 dir_output=self.dir_output,
             )
@@ -827,8 +827,8 @@ class TargetProbeDesigner:
         if cross_hybridization_blastn_filter["enabled"]:
             cross_hybridization_aligner = BlastNFilter(
                 remove_hits=True,
-                search_parameters=cross_hybridization_blastn_filter["search_parameters"],
-                hit_parameters=cross_hybridization_blastn_filter["hit_parameters"],
+                blastn_search_parameters=cross_hybridization_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=cross_hybridization_blastn_filter["blastn_hit_parameters"],
                 filter_name="cross_hybridization_blastn_filter",
                 dir_output=self.dir_output,
             )
@@ -849,7 +849,7 @@ class TargetProbeDesigner:
                 database_name=f"{self.subdir_db_reference}_variants", dir_output=self.dir_output
             )
             reference_database_variants.load_database_from_file(
-                files=variant_filter["files_vcf_reference_database"],
+                files=variant_filter["reference_variants"],
                 file_type="vcf",
                 database_overwrite=True,
             )

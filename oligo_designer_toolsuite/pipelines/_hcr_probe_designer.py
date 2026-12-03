@@ -328,9 +328,9 @@ class HcrProbeDesigner:
 
         if initiator_probe_parameters["initiator_table"]["source"] == "load":
             initiator_table = initiator_designer.load_initiator_table(
-                file_initiator_table=initiator_probe_parameters["initiator_table"]["file"]
+                file_initiator_table=initiator_probe_parameters["initiator_table"]["initiator_table_file"]
             )
-            initiator_table_source = initiator_probe_parameters["initiator_table"]["file"]
+            initiator_table_source = initiator_probe_parameters["initiator_table"]["initiator_table_file"]
             logger.info(f"Loaded initiator table from file and retrieved {len(initiator_table)} initiators.")
         else:
             initiator_table = initiator_designer.generate_initiator_table()
@@ -345,9 +345,9 @@ class HcrProbeDesigner:
 
         if initiator_probe_parameters["codebook"]["source"] == "load":
             codebook = initiator_designer.load_codebook(
-                file_codebook=initiator_probe_parameters["codebook"]["file"]
+                file_codebook=initiator_probe_parameters["codebook"]["codebook_file"]
             )
-            codebook_source = initiator_probe_parameters["codebook"]["file"]
+            codebook_source = initiator_probe_parameters["codebook"]["codebook_file"]
         else:
             codebook = initiator_designer.generate_codebook(region_ids=region_ids)
             codebook_source = initiator_probe_parameters["codebook"]["source"]
@@ -924,8 +924,8 @@ class TargetProbeDesigner:
 
         if secondary_structure_filter["enabled"]:
             secondary_structure = SecondaryStructureFilter(
-                T=secondary_structure_filter["T"],
-                thr_DG=secondary_structure_filter["thr_DG"],
+                T=secondary_structure_filter["temperature"],
+                thr_DG=secondary_structure_filter["thr_delta_G"],
             )
             filters.append(secondary_structure)
 
@@ -1008,15 +1008,15 @@ class TargetProbeDesigner:
                 specificity = BlastNSeedregionSiteFilter(
                     seedregion_size=specificity_blastn_filter["junction_region_size"],
                     seedregion_site_name="junction_site",
-                    search_parameters=specificity_blastn_filter["search_parameters"],
-                    hit_parameters=specificity_blastn_filter["hit_parameters"],
+                    blastn_search_parameters=specificity_blastn_filter["blastn_search_parameters"],
+                    blastn_hit_parameters=specificity_blastn_filter["blastn_hit_parameters"],
                     filter_name="specificity_blastn_filter",
                     dir_output=self.dir_output,
                 )
             else:
                 specificity = BlastNFilter(
-                    search_parameters=specificity_blastn_filter["search_parameters"],
-                    hit_parameters=specificity_blastn_filter["hit_parameters"],
+                    blastn_search_parameters=specificity_blastn_filter["blastn_search_parameters"],
+                    blastn_hit_parameters=specificity_blastn_filter["blastn_hit_parameters"],
                     filter_name="specificity_blastn_filter",
                     dir_output=self.dir_output,
                 )
@@ -1036,8 +1036,8 @@ class TargetProbeDesigner:
         if cross_hybridization_blastn_filter["enabled"]:
             cross_hybridization_aligner_L = BlastNFilter(
                 remove_hits=True,
-                search_parameters=cross_hybridization_blastn_filter["search_parameters"],
-                hit_parameters=cross_hybridization_blastn_filter["hit_parameters"],
+                blastn_search_parameters=cross_hybridization_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=cross_hybridization_blastn_filter["blastn_hit_parameters"],
                 filter_name="cross_hybridization_blastn_filter",
                 dir_output=self.dir_output,
             )
@@ -1050,8 +1050,8 @@ class TargetProbeDesigner:
             )
             cross_hybridization_aligner_R = BlastNFilter(
                 remove_hits=True,
-                search_parameters=cross_hybridization_blastn_filter["search_parameters"],
-                hit_parameters=cross_hybridization_blastn_filter["hit_parameters"],
+                blastn_search_parameters=cross_hybridization_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=cross_hybridization_blastn_filter["blastn_hit_parameters"],
                 filter_name="cross_hybridization_blastn_filter",
                 dir_output=self.dir_output,
             )

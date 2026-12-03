@@ -986,8 +986,8 @@ class TargetProbeDesigner:
 
         if secondary_structure_filter["enabled"]:
             secondary_sctructure = SecondaryStructureFilter(
-                T=secondary_structure_filter["T"],
-                thr_DG=secondary_structure_filter["thr_DG"],
+                T=secondary_structure_filter["temperature"],
+                thr_DG=secondary_structure_filter["thr_delta_G"],
             )
             filters.append(secondary_sctructure)
 
@@ -1050,8 +1050,8 @@ class TargetProbeDesigner:
             )
             specificity = BlastNFilter(
                 remove_hits=True,
-                search_parameters=specificity_blastn_filter["search_parameters"],
-                hit_parameters=specificity_blastn_filter["hit_parameters"],
+                blastn_search_parameters=specificity_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=specificity_blastn_filter["blastn_hit_parameters"],
                 filter_name="specificity_blastn_filter",
                 dir_output=self.dir_output,
             )
@@ -1062,8 +1062,8 @@ class TargetProbeDesigner:
         if cross_hybridization_blastn_filter["enabled"]:
             cross_hybridization_aligner = BlastNFilter(
                 remove_hits=True,
-                search_parameters=cross_hybridization_blastn_filter["search_parameters"],
-                hit_parameters=cross_hybridization_blastn_filter["hit_parameters"],
+                blastn_search_parameters=cross_hybridization_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=cross_hybridization_blastn_filter["blastn_hit_parameters"],
                 filter_name="cross_hybridization_blastn_filter",
                 dir_output=self.dir_output,
             )
@@ -1692,8 +1692,8 @@ class ReadoutProbeDesigner:
             )
             specificity = BlastNFilter(
                 remove_hits=True,
-                search_parameters=specificity_blastn_filter["search_parameters"],
-                hit_parameters=specificity_blastn_filter["hit_parameters"],
+                blastn_search_parameters=specificity_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=specificity_blastn_filter["blastn_hit_parameters"],
                 filter_name="readout_probes_blastn_specificity",
                 dir_output=self.dir_output,
             )
@@ -1704,8 +1704,8 @@ class ReadoutProbeDesigner:
         if cross_hybridization_blastn_filter["enabled"]:
             cross_hybridization_aligner = BlastNFilter(
                 remove_hits=True,
-                search_parameters=cross_hybridization_blastn_filter["search_parameters"],
-                hit_parameters=cross_hybridization_blastn_filter["hit_parameters"],
+                blastn_search_parameters=cross_hybridization_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=cross_hybridization_blastn_filter["blastn_hit_parameters"],
                 filter_name="readout_probes_blastn_crosshybridization",
                 dir_output=self.dir_output,
             )
@@ -2174,8 +2174,8 @@ class PrimerDesigner:
 
         if secondary_structure_filter["enabled"]:
             secondary_sctructure = SecondaryStructureFilter(
-                T=secondary_structure_filter["T"],
-                thr_DG=secondary_structure_filter["thr_DG"],
+                T=secondary_structure_filter["temperature"],
+                thr_DG=secondary_structure_filter["thr_delta_G"],
             )
             filters.append(secondary_sctructure)
 
@@ -2239,8 +2239,8 @@ class PrimerDesigner:
                 database_overwrite=True,
             )
             specificity_refrence = BlastNFilter(
-                search_parameters=specificity_blastn_filter["search_parameters"],
-                hit_parameters=specificity_blastn_filter["hit_parameters"],
+                blastn_search_parameters=specificity_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=specificity_blastn_filter["blastn_hit_parameters"],
                 filter_name="primer_blastn_specificity_reference",
                 dir_output=self.dir_output,
             )
@@ -2258,8 +2258,8 @@ class PrimerDesigner:
                 database_overwrite=True,
             )
             specificity_hybridization_probes = BlastNFilter(
-                search_parameters=hybridization_probes_blastn_filter["search_parameters"],
-                hit_parameters=hybridization_probes_blastn_filter["hit_parameters"],
+                blastn_search_parameters=hybridization_probes_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=hybridization_probes_blastn_filter["blastn_hit_parameters"],
                 filter_name="primer_blastn_specificity_hybridization_probes",
                 dir_output=self.dir_output,
             )
@@ -2422,12 +2422,12 @@ def _preprocess_config(config_validated: SeqfishPlusProbeDesignerConfig) -> dict
         forward_primer_cfg["property_filters"]["Tm_filter"]["Tm_parameters"] = tm_parameters[
             "Tm_NN_parameters"
         ]
-        forward_primer_cfg["property_filters"]["Tm_filter"]["Tm_chem_correction_parameters"] = (
-            tm_parameters["Tm_chem_correction_parameters"]["parameters"]
-        )
-        forward_primer_cfg["property_filters"]["Tm_filter"]["Tm_salt_correction_parameters"] = (
-            tm_parameters["Tm_salt_correction_parameters"]["parameters"]
-        )
+        forward_primer_cfg["property_filters"]["Tm_filter"]["Tm_chem_correction_parameters"] = tm_parameters[
+            "Tm_chem_correction_parameters"
+        ]["parameters"]
+        forward_primer_cfg["property_filters"]["Tm_filter"]["Tm_salt_correction_parameters"] = tm_parameters[
+            "Tm_salt_correction_parameters"
+        ]["parameters"]
 
     return config
 

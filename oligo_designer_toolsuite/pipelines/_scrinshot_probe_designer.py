@@ -685,10 +685,10 @@ class TargetProbeDesigner:
 
         # Arm Tm/length and ligation_site are needed before seed-region BLAST and backbone assembly.
         padlock_arms_property = PadlockArmsProperty(
-            arm_length_min=padlock_arms_parameters["length_min"],
-            arm_Tm_dif_max=padlock_arms_parameters["Tm_dif_max"],
-            arm_Tm_min=padlock_arms_parameters["Tm_min"],
-            arm_Tm_max=padlock_arms_parameters["Tm_max"],
+            arm_length_min=padlock_arms_parameters["arm_length_min"],
+            arm_Tm_dif_max=padlock_arms_parameters["arm_Tm_dif_max"],
+            arm_Tm_min=padlock_arms_parameters["arm_Tm_min"],
+            arm_Tm_max=padlock_arms_parameters["arm_Tm_max"],
             Tm_parameters=padlock_arms_parameters["Tm_parameters"],
             Tm_chem_correction_parameters=padlock_arms_parameters["Tm_chem_correction_parameters"],
             Tm_salt_correction_parameters=padlock_arms_parameters["Tm_salt_correction_parameters"],
@@ -911,10 +911,10 @@ class TargetProbeDesigner:
             detect_oligo_length_min=detection_oligo_filter["oligo_length_min"],
             detect_oligo_length_max=detection_oligo_filter["oligo_length_max"],
             min_thymines=detection_oligo_filter["min_thymines"],
-            arm_length_min=detection_oligo_filter["padlock_arm_length_min"],
-            arm_Tm_dif_max=detection_oligo_filter["padlock_arm_Tm_dif_max"],
-            arm_Tm_min=detection_oligo_filter["padlock_arm_Tm_min"],
-            arm_Tm_max=detection_oligo_filter["padlock_arm_Tm_max"],
+            arm_length_min=detection_oligo_filter["arm_length_min"],
+            arm_Tm_dif_max=detection_oligo_filter["arm_Tm_dif_max"],
+            arm_Tm_min=detection_oligo_filter["arm_Tm_min"],
+            arm_Tm_max=detection_oligo_filter["arm_Tm_max"],
             Tm_parameters=detection_oligo_filter["Tm_parameters"],
             Tm_chem_correction_parameters=detection_oligo_filter["Tm_chem_correction_parameters"],
             Tm_salt_correction_parameters=detection_oligo_filter["Tm_salt_correction_parameters"],
@@ -984,23 +984,23 @@ class TargetProbeDesigner:
                 database_overwrite=True,
             )
             specificity: AlignmentSpecificityFilter
-            if specificity_blastn_filter["ligation_region_size"] > 0:
+            if specificity_blastn_filter["junction_region_size"] > 0:
                 # Prefer off-targets that span the ligation site; hits that miss the
                 # junction cannot circularize a padlock and are less harmful.
                 specificity = BlastNSeedregionSiteFilter(
                     remove_hits=True,
-                    seedregion_size=specificity_blastn_filter["ligation_region_size"],
+                    seedregion_size=specificity_blastn_filter["junction_region_size"],
                     seedregion_site_name="ligation_site",
-                    search_parameters=specificity_blastn_filter["search_parameters"],
-                    hit_parameters=specificity_blastn_filter["hit_parameters"],
+                    blastn_search_parameters=specificity_blastn_filter["blastn_search_parameters"],
+                    blastn_hit_parameters=specificity_blastn_filter["blastn_hit_parameters"],
                     filter_name="specificity_blastn_filter",
                     dir_output=self.dir_output,
                 )
             else:
                 specificity = BlastNFilter(
                     remove_hits=True,
-                    search_parameters=specificity_blastn_filter["search_parameters"],
-                    hit_parameters=specificity_blastn_filter["hit_parameters"],
+                    blastn_search_parameters=specificity_blastn_filter["blastn_search_parameters"],
+                    blastn_hit_parameters=specificity_blastn_filter["blastn_hit_parameters"],
                     filter_name="specificity_blastn_filter",
                     dir_output=self.dir_output,
                 )
@@ -1011,8 +1011,8 @@ class TargetProbeDesigner:
         if cross_hybridization_blastn_filter["enabled"]:
             cross_hybridization_aligner = BlastNFilter(
                 remove_hits=True,
-                search_parameters=cross_hybridization_blastn_filter["search_parameters"],
-                hit_parameters=cross_hybridization_blastn_filter["hit_parameters"],
+                blastn_search_parameters=cross_hybridization_blastn_filter["blastn_search_parameters"],
+                blastn_hit_parameters=cross_hybridization_blastn_filter["blastn_hit_parameters"],
                 filter_name="cross_hybridization_blastn_filter",
                 dir_output=self.dir_output,
             )
@@ -1631,10 +1631,10 @@ def _preprocess_config(config_validated: ScrinshotProbeDesignerConfig) -> dict[s
         "oligo_length_min": config["detection_oligo"]["oligo_generation"]["oligo_length_min"],
         "oligo_length_max": config["detection_oligo"]["oligo_generation"]["oligo_length_max"],
         "min_thymines": config["detection_oligo"]["oligo_generation"]["min_thymines"],
-        "padlock_arm_length_min": config["target_probes"]["padlock_arms_properties"]["length_min"],
-        "padlock_arm_Tm_dif_max": config["target_probes"]["padlock_arms_properties"]["Tm_dif_max"],
-        "padlock_arm_Tm_min": config["target_probes"]["padlock_arms_properties"]["Tm_min"],
-        "padlock_arm_Tm_max": config["target_probes"]["padlock_arms_properties"]["Tm_max"],
+        "arm_length_min": config["target_probes"]["padlock_arms_properties"]["arm_length_min"],
+        "arm_Tm_dif_max": config["target_probes"]["padlock_arms_properties"]["arm_Tm_dif_max"],
+        "arm_Tm_min": config["target_probes"]["padlock_arms_properties"]["arm_Tm_min"],
+        "arm_Tm_max": config["target_probes"]["padlock_arms_properties"]["arm_Tm_max"],
         "Tm_parameters": target_probe_Tm_parameters,
         "Tm_chem_correction_parameters": target_probe_Tm_chem_correction_parameters,
         "Tm_salt_correction_parameters": target_probe_Tm_salt_correction_parameters,
