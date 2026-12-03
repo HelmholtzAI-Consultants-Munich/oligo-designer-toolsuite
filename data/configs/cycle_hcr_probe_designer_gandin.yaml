@@ -6,12 +6,12 @@
 # The following parameters need to be adjusted to the target genes you want to design probes for.
 
 required_parameters:
-  targets: "data/genes/custom_3.txt"
+  targets: data/genes/custom_3.txt
   target_genome:
-      - "data/genomic_regions/exon_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna"
-      - "data/genomic_regions/exon_exon_junction_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna"
+      - data/genomic_regions/exon_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna
+      - data/genomic_regions/exon_exon_junction_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna
   reference_genome:
-      - "data/genomic_regions/gene_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna"
+      - data/genomic_regions/gene_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna
 
 ##### TARGET PROBES PARAMETERS #####
 # All following parameters are default parameters taken from Gandin et al. (2025)
@@ -36,10 +36,10 @@ target_probes:
     homopolymeric_runs_filter:
       enabled: true
       homopolymeric_base_n:
-        "A": 6
-        "T": 6
-        "C": 6
-        "G": 6
+        A: 6
+        T: 6
+        C: 6
+        G: 6
 
     GC_content_filter:
       enabled: true
@@ -61,30 +61,30 @@ target_probes:
       enabled: true
       junction_region_size: 14
       blastn_search_parameters:
-        "-task": "blastn"
+        "-task": blastn
         "-perc_identity": 100
-        "-strand": "minus"
+        "-strand": minus
         "-word_size": 11
         "-dust": "no"
         "-soft_masking": "false"
         "-max_target_seqs": 500
         "-max_hsps": 1000
       blastn_hit_parameters:
-        hit_criterion: "coverage"
+        hit_criterion: coverage
         value: 90
 
     cross_hybridization_blastn_filter:
       enabled: true
       blastn_search_parameters:
-        "-task": "blastn"
+        "-task": blastn
         "-perc_identity": 100
-        "-strand": "minus"
+        "-strand": minus
         "-word_size": 11
         "-dust": "no"
         "-soft_masking": "false"
         "-max_target_seqs": 5000
       blastn_hit_parameters:
-        hit_criterion: "min_alignment_length"
+        hit_criterion: min_alignment_length
         value: 16
 
   probe_set_selection:
@@ -107,12 +107,12 @@ target_probes:
   Tm_parameters:
     Tm_NN_parameters:
       # --- set by Gandin et al. ---
-      nn_table: "DNA_NN3"
+      nn_table: DNA_NN3
       saltcorr: 0
       Na: 1000
       # --- not set by the paper; schema requires a value, these are Biopython defaults ---
-      imm_table: "DNA_IMM1"
-      de_table: "DNA_DE1"
+      imm_table: DNA_IMM1
+      de_table: DNA_DE1
       dnac1: 25
       dnac2: 25
       K: 0
@@ -129,28 +129,28 @@ target_probes:
 
 readout_probes:
   codebook:
-    source: "generate"
+    source: generate
     codebook_file:
   readout_probe_table:
-    source: "load"
-    readout_probe_table_file: "data/functional_oligos/cycle_hcr_readout_probes_gandin.tsv"
+    source: load
+    readout_probe_table_file: data/functional_oligos/cycle_hcr_readout_probes_gandin.tsv
 
 ##### PRIMERS PARAMETERS #####
 # All following parameters are default parameters taken from Gandin et al. (2025)
 
 primers:
   forward_primer:
-    source: "load"
-    sequence: "TAATACGACTCACTATAGCGTCATC"
+    source: load
+    sequence: TAATACGACTCACTATAGCGTCATC
   reverse_primer:
-    source: "load"
-    sequence: "CGACACCGAACGTGCGACAA"
+    source: load
+    sequence: CGACACCGAACGTGCGACAA
 
 ##### HYBRIDIZATION PROBES PARAMETERS #####
 # All following parameters are default parameters taken from Gandin et al. (2025)
 
 hybridization_probes:
-  linker_sequence: "TT"
+  linker_sequence: TT
 
 
 ############################
@@ -160,11 +160,11 @@ hybridization_probes:
 schema_version: 2
 
 metadata:
-  protocol: "Cycle-HCR"
+  protocol: Cycle-HCR
   source_default_parameters: https://doi.org/10.1126/science.adq2084
-  name_default_parameters: "Gandin et al."
+  name_default_parameters: Gandin et al.
 
 general:
   n_jobs: 4
-  dir_output: "output_cyclehcr_probe_designer"
+  dir_output: output_cyclehcr_probe_designer
   write_intermediate_steps: true

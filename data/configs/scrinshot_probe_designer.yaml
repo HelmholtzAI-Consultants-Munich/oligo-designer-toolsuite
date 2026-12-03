@@ -6,13 +6,13 @@
 # The following parameters need to be adjusted to the target genes you want to design probes for.
 
 required_parameters:
-  targets: "data/genes/custom_3.txt"
+  targets: data/genes/custom_3.txt
   target_genome:
-      - "data/genomic_regions/exon_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna"
-      - "data/genomic_regions/exon_exon_junction_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna"
+      - data/genomic_regions/exon_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna
+      - data/genomic_regions/exon_exon_junction_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna
   reference_genome:
-      - "data/genomic_regions/exon_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna"
-      - "data/genomic_regions/exon_exon_junction_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna"
+      - data/genomic_regions/exon_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna
+      - data/genomic_regions/exon_exon_junction_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna
 
 ##### TARGET PROBES PARAMETERS #####
 # All following parameters are default parameters taken from TBD
@@ -42,10 +42,10 @@ target_probes:
     homopolymeric_runs_filter:
       enabled: true
       homopolymeric_base_n:
-        "A": 5
-        "T": 5
-        "C": 5
-        "G": 5
+        A: 5
+        T: 5
+        C: 5
+        G: 5
 
     GC_content_filter:
       enabled: true
@@ -62,30 +62,30 @@ target_probes:
       enabled: true
       junction_region_size: 5
       blastn_search_parameters:
-        "-task": "blastn"
+        "-task": blastn
         "-perc_identity": 80
-        "-strand": "minus"
+        "-strand": minus
         "-word_size": 10
         "-dust": "no"
         "-soft_masking": "false"
         "-max_target_seqs": 10
         "-max_hsps": 1000
       blastn_hit_parameters:
-        hit_criterion: "coverage"
+        hit_criterion: coverage
         value: 50
 
     cross_hybridization_blastn_filter:
       enabled: true
       blastn_search_parameters:
-        "-task": "blastn"
+        "-task": blastn
         "-perc_identity": 80
-        "-strand": "minus"
+        "-strand": minus
         "-word_size": 10
         "-dust": "no"
         "-soft_masking": "false"
         "-max_target_seqs": 10
       blastn_hit_parameters:
-        hit_criterion: "coverage"
+        hit_criterion: coverage
         value: 80
 
   probe_set_selection:
@@ -114,10 +114,10 @@ target_probes:
 
   Tm_parameters:
     Tm_NN_parameters:
-      nn_table: "DNA_NN3"
-      tmm_table: "DNA_TMM1"
-      imm_table: "DNA_IMM1"
-      de_table: "DNA_DE1"
+      nn_table: DNA_NN3
+      tmm_table: DNA_TMM1
+      imm_table: DNA_IMM1
+      de_table: DNA_DE1
       dnac1: 50
       dnac2: 0
       saltcorr: 7
@@ -151,10 +151,10 @@ detection_oligo:
 
   Tm_parameters:
     Tm_NN_parameters:
-      nn_table: "DNA_NN3"
-      tmm_table: "DNA_TMM1"
-      imm_table: "DNA_IMM1"
-      de_table: "DNA_DE1"
+      nn_table: DNA_NN3
+      tmm_table: DNA_TMM1
+      imm_table: DNA_IMM1
+      de_table: DNA_DE1
       dnac1: 50
       dnac2: 0
       saltcorr: 7
@@ -182,11 +182,11 @@ detection_oligo:
 schema_version: 2
 
 metadata:
-  protocol: "Scrinshot"
+  protocol: Scrinshot
   source_default_parameters: https://example.com/
-  name_default_parameters: "TBD"
+  name_default_parameters: TBD
 
 general:
   n_jobs: 4
-  dir_output: "output_scrinshot_probe_designer"
+  dir_output: output_scrinshot_probe_designer
   write_intermediate_steps: true
