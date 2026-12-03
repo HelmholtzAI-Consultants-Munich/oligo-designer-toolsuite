@@ -44,21 +44,21 @@ target_probes:
 
     secondary_structure_filter:
       enabled: true
-      T: 76
-      thr_DG: 0
+      temperature: 76
+      thr_delta_G: 0
 
   specificity_filters:
     specificity_blastn_filter:
       enabled: true
-      search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10, "-max_hsps": 1000}
-      hit_parameters:
+      blastn_search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10, "-max_hsps": 1000}
+      blastn_hit_parameters:
         hit_criterion: "min_alignment_length"
         value: 15
 
     cross_hybridization_blastn_filter:
       enabled: true
-      search_parameters: {"-task": "blastn", "-perc_identity": 80, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10}
-      hit_parameters:
+      blastn_search_parameters: {"-task": "blastn", "-perc_identity": 80, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10}
+      blastn_hit_parameters:
         hit_criterion: "min_alignment_length"
         value: 17
 
@@ -114,15 +114,15 @@ readout_probes:
     specificity_filters:
       specificity_blastn_filter:
         enabled: true
-        search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10, "-max_hsps": 1000}
-        hit_parameters:
+        blastn_search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10, "-max_hsps": 1000}
+        blastn_hit_parameters:
           hit_criterion: "min_alignment_length"
           value: 10
 
       cross_hybridization_blastn_filter:
         enabled: true
-        search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10}
-        hit_parameters:
+        blastn_search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10}
+        blastn_hit_parameters:
           hit_criterion: "min_alignment_length"
           value: 10
 
@@ -169,21 +169,21 @@ primers:
 
       secondary_structure_filter:
         enabled: true
-        T: 76
-        thr_DG: 0
+        temperature: 76
+        thr_delta_G: 0
 
     specificity_filters:
       specificity_blastn_filter:
         enabled: true
-        search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10, "-max_hsps": 1000}
-        hit_parameters:
+        blastn_search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10, "-max_hsps": 1000}
+        blastn_hit_parameters:
           hit_criterion: "min_alignment_length"
           value: 14
 
       hybridization_probes_blastn_filter:
         enabled: true
-        search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10, "-max_hsps": 1000}
-        hit_parameters:
+        blastn_search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10, "-max_hsps": 1000}
+        blastn_hit_parameters:
           hit_criterion: "min_alignment_length"
           value: 11
 

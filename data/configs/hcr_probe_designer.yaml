@@ -49,22 +49,22 @@ target_probes:
 
     secondary_structure_filter:
       enabled: true
-      T: 37
-      thr_DG: -7
+      temperature: 37
+      thr_delta_G: -7
 
   specificity_filters:
     specificity_blastn_filter:
       enabled: true
       junction_region_size: 0
-      search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 10, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10, "-max_hsps": 1000}
-      hit_parameters:
+      blastn_search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 10, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10, "-max_hsps": 1000}
+      blastn_hit_parameters:
         hit_criterion: "coverage"
         value: 90
 
     cross_hybridization_blastn_filter:
       enabled: true
-      search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10}
-      hit_parameters:
+      blastn_search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 7, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 10}
+      blastn_hit_parameters:
         hit_criterion: "coverage"
         value: 90
 
@@ -107,10 +107,10 @@ target_probes:
 initiator_probes:
   codebook:
     source: "load"
-    file: "data/functional_oligos/example_hcr_codebook.tsv"
+    codebook_file: "data/functional_oligos/example_hcr_codebook.tsv"
   initiator_table:
     source: "load"
-    file: "data/functional_oligos/example_hcr_initiators.tsv"
+    initiator_table_file: "data/functional_oligos/example_hcr_initiators.tsv"
 
 ##### HYBRIDIZATION PROBES PARAMETERS #####
 # All following parameters are default parameters taken from TBD

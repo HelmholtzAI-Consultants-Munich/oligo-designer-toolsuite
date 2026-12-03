@@ -73,21 +73,21 @@ target_probes:
 
     specificity_blastn_filter:
       enabled: true
-      search_parameters: {"-task": "blastn", "-perc_identity": 80, "-strand": "minus", "-word_size": 10}
-      hit_parameters:
+      blastn_search_parameters: {"-task": "blastn", "-perc_identity": 80, "-strand": "minus", "-word_size": 10}
+      blastn_hit_parameters:
         hit_criterion: "coverage"
         value: 50
 
     cross_hybridization_blastn_filter:
       enabled: true
-      search_parameters: {"-task": "blastn", "-perc_identity": 80, "-strand": "minus", "-word_size": 10}
-      hit_parameters:
+      blastn_search_parameters: {"-task": "blastn", "-perc_identity": 80, "-strand": "minus", "-word_size": 10}
+      blastn_hit_parameters:
         hit_criterion: "coverage"
         value: 50
 
     variant_filter:
       enabled: true
-      files_vcf_reference_database:
+      reference_variants:
         - "data/annotations/custom_GCF_000001405.40.chr16.vcf"
       action: "flag"
 

@@ -49,22 +49,22 @@ target_probes:
 
     secondary_structure_filter:
       enabled: true
-      T: 76
-      thr_DG: 0
+      temperature: 76
+      thr_delta_G: 0
 
   specificity_filters:
     specificity_blastn_filter:
       enabled: true
       junction_region_size: 14
-      search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 11, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 500, "-max_hsps": 1000}
-      hit_parameters:
+      blastn_search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 11, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 500, "-max_hsps": 1000}
+      blastn_hit_parameters:
         hit_criterion: "coverage"
         value: 90
 
     cross_hybridization_blastn_filter:
       enabled: true
-      search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 11, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 5000}
-      hit_parameters:
+      blastn_search_parameters: {"-task": "blastn", "-perc_identity": 100, "-strand": "minus", "-word_size": 11, "-dust": "no", "-soft_masking": "false", "-max_target_seqs": 5000}
+      blastn_hit_parameters:
         hit_criterion: "min_alignment_length"
         value: 16
 
@@ -111,10 +111,10 @@ target_probes:
 readout_probes:
   codebook:
     source: "generate"
-    file:
+    codebook_file:
   readout_probe_table:
     source: "load"
-    file: "data/functional_oligos/cycle_hcr_readout_probes_gandin.tsv"
+    readout_probe_table_file: "data/functional_oligos/cycle_hcr_readout_probes_gandin.tsv"
 
 ##### PRIMERS PARAMETERS #####
 # All following parameters are default parameters taken from Gandin et al. (2025)
