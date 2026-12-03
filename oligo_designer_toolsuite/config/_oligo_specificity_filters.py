@@ -391,9 +391,7 @@ SpecificityBlastnSeedregionSiteFilterConfig = Annotated[
 class VariantFilterEnabled(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: Literal[True]
-    files_vcf_reference_database: Annotated[
-        list[str], Field(min_length=1, description=desc.REFERENCE_VARIANTS)
-    ]
+    reference_variants: Annotated[list[str], Field(min_length=1, description=desc.REFERENCE_VARIANTS)]
     action: Annotated[Literal["flag", "filter"], Field(description=desc.ACTION)]
 
 

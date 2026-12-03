@@ -63,8 +63,8 @@ target_probes:
 
     secondary_structure_filter:
       enabled: true
-      T: 37
-      thr_DG: 0
+      temperature: 37
+      thr_delta_G: 0
 
   specificity_filters:
     read_length_bias_filter:
