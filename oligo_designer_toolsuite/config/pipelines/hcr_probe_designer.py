@@ -152,7 +152,7 @@ class TargetProbes(BaseModel):
 ############################################
 
 
-class HcrCodebookLoad(BaseModel):
+class HcrCodebook(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     source: Literal["load"]
@@ -161,33 +161,13 @@ class HcrCodebookLoad(BaseModel):
     )
 
 
-class HcrCodebookGenerate(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    source: Literal["generate"]
-
-
-HcrCodebook = Annotated[HcrCodebookLoad | HcrCodebookGenerate, Field(discriminator="source")]
-
-
-class HcrInitiatorTableLoad(BaseModel):
+class HcrInitiatorTable(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     source: Literal["load"]
     file: str = Field(
         description="Path to the bit-indexed initiator table (csv/tsv) with columns 'bit', 'initiator_L_sequence', and 'initiator_R_sequence'."
     )
-
-
-class HcrInitiatorTableGenerate(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    source: Literal["generate"]
-
-
-HcrInitiatorTable = Annotated[
-    HcrInitiatorTableLoad | HcrInitiatorTableGenerate, Field(discriminator="source")
-]
 
 
 class InitiatorProbes(BaseModel):
