@@ -277,6 +277,17 @@ class ReadoutProbes(BaseModel):
     codebook: MerfishCodebook = Field(description=CODEBOOK_DESC)
     readout_probe_table: MerfishReadoutProbeTable = Field(description=READOUT_PROBE_TABLE_DESC)
 
+    @model_validator(mode="after")
+    def _set_size_enough_for_n_bits(self) -> Self:
+        if (
+            self.readout_probe_table.source == "generate"
+            and self.readout_probe_table.probe_set_selection.set_size < self.codebook.n_bits
+        ):
+            raise ValueError(
+                f"'readout_probe_table.probe_set_selection.set_size' ({self.readout_probe_table.probe_set_selection.set_size}) must be >= 'codebook.n_bits' ({self.codebook.n_bits})"
+            )
+        return self
+
 
 ############################################
 # Primers

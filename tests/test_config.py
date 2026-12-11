@@ -15,12 +15,12 @@ from oligo_designer_toolsuite.config.pipelines.seqfish_plus_probe_designer impor
 
 _CONFIGS = Path("data/configs")
 
-CONFIG_OLIGO_SEQ_PROBE_DESIGNER = "data/configs/oligo_seq_probe_designer.yaml"
-CONFIG_SCRINSHOT_PROBE_DESIGNER = "data/configs/scrinshot_probe_designer.yaml"
-CONFIG_SEQFISHPLUS_PROBE_DESIGNER = "data/configs/seqfish_plus_probe_designer.yaml"
-CONFIG_MERFISH_PROBE_DESIGNER = "data/configs/merfish_probe_designer.yaml"
-CONFIG_CYCLEHCR_PROBE_DESIGNER = "data/configs/cycle_hcr_probe_designer_gandin.yaml"
-CONFIG_HCR_PROBE_DESIGNER = "data/configs/hcr_probe_designer.yaml"
+CONFIG_OLIGO_SEQ_PROBE_DESIGNER = "oligo_seq_probe_designer.yaml"
+CONFIG_SCRINSHOT_PROBE_DESIGNER = "scrinshot_probe_designer.yaml"
+CONFIG_SEQFISHPLUS_PROBE_DESIGNER = "seqfish_plus_probe_designer.yaml"
+CONFIG_MERFISH_PROBE_DESIGNER = "merfish_probe_designer.yaml"
+CONFIG_CYCLEHCR_PROBE_DESIGNER = "cycle_hcr_probe_designer_gandin.yaml"
+CONFIG_HCR_PROBE_DESIGNER = "hcr_probe_designer.yaml"
 
 
 import pandas as pd
@@ -314,6 +314,14 @@ class TestMerfishYaml(unittest.TestCase):
         raw = _load(CONFIG_MERFISH_PROBE_DESIGNER)
         raw["primers"]["reverse_primer"]["source"] = "generate"
         with self.assertRaises(ValidationError):
+            MerfishProbeDesignerConfig.model_validate(raw)
+
+    def test_readout_set_size_smaller_than_n_bits_rejected(self) -> None:
+        # A generated readout table needs one selected readout probe per codebook bit
+        raw = _load(CONFIG_MERFISH_PROBE_DESIGNER)
+        raw["readout_probes"]["codebook"]["n_bits"] = 16
+        raw["readout_probes"]["readout_probe_table"]["probe_set_selection"]["set_size"] = 15
+        with self.assertRaisesRegex(ValidationError, "must be >= 'codebook.n_bits'"):
             MerfishProbeDesignerConfig.model_validate(raw)
 
     def test_json_schema(self) -> None:
