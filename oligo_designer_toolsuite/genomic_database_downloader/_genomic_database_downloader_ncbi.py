@@ -35,6 +35,53 @@ class NcbiGenomicEntity:
     assembly_source: str | None
 
 
+class GenomicDatabaseConfigNcbi(GenomicDatabaseConfigBase):
+    name: ClassVar[str] = "ncbi"
+    host: ClassVar[str] = "ftp.ncbi.nlm.nih.gov"
+    base_path: ClassVar[str] = "/genomes/refseq"
+    checksums_filename: ClassVar[str] = "md5checksums.txt"
+
+    # Allow Lists for supported taxa, release directories and assembly sources
+    SUPPORTED_TAXA_SOURCES: ClassVar[dict[str, set[str]]] = {
+        "archaea": {"latest_assembly_versions", "reference"},
+        "bacteria": {"latest_assembly_versions", "reference"},
+        "fungi": {"latest_assembly_versions", "reference"},
+        "invertebrate": {
+            "annotation_releases",
+            "latest_assembly_versions",
+            "reference",
+        },
+        "metagenomes": {"latest_assembly_versions"},
+        "plant": {"annotation_releases", "latest_assembly_versions", "reference"},
+        "plants": {"annotation_releases", "latest_assembly_versions", "reference"},
+        "protozoa": {"latest_assembly_versions", "reference"},
+        "unknown": {"latest_assembly_versions"},
+        "vertebrate_mammalian": {
+            "annotation_releases",
+            "latest_assembly_versions",
+            "reference",
+        },
+        "vertebrate_other": {
+            "annotation_releases",
+            "latest_assembly_versions",
+            "reference",
+        },
+        "viral": {"latest_assembly_versions"},
+    }
+    UNSUPPORTED_TAXA: ClassVar[set[str]] = {"mitochondrion", "plasmids", "plastid"}
+    # Determines how the assembly for a species is selected from the possible sources within the NCBI FTP directory.
+    # 'annotation_releases' directory, should exist for all eukaryotic species and contains assemblies annotated with different annotation versions and the annotation version can be specified by 'annotation_release'.
+    # 'latest_assembly_version' directory is available for all species and contains the latest assembly.
+    # 'reference' directory contains the reference genome. This is only available for a subset of species.
+    # 'auto' automatically selects an assembly source in the following order (if available): 'annotation_releases', 'latest_assembly_version'
+    ALLOWED_ASSEMBLY_SOURCES: ClassVar[set[str]] = {
+        "auto",
+        "annotation_releases",
+        "latest_assembly_versions",
+        "reference",
+    }
+
+
 class NcbiDownloadMode(ABC):
     """
     Abstract interface for resolving NCBI assemblies and FTP locations.
@@ -82,6 +129,7 @@ class AssemblyMode(NcbiDownloadMode):
         """Constructor for AssemblyMode class."""
         self.validate_and_set(entity)
 
+    @override
     def _validate_taxon_and_source(self) -> None:
         """
         Not Implemented, since Assembly Mode does not need the taxon or assembly source.
@@ -120,6 +168,7 @@ class AssemblyMode(NcbiDownloadMode):
             f"{self.assembly_accession}_{self.assembly_name}/"
         )
 
+    @override
     def get_ftp_directory(self) -> tuple[str, str, str]:
         """
         Resolve FTP directory information for the configured assembly and adds assembly accession and assembly name for easier retrieval.
@@ -133,6 +182,7 @@ class AssemblyMode(NcbiDownloadMode):
             self.assembly_name,
         )
 
+    @override
     def validate_and_set(self, entity: NcbiGenomicEntity) -> None:
         """
         Validate and initialize assembly mode parameters.
@@ -178,52 +228,14 @@ class SpeciesMode(NcbiDownloadMode):
     :type ftp_util: FtpUtil
     """
 
-    SUPPORTED_TAXA_SOURCES: ClassVar[dict[str, set[str]]] = {
-        "archaea": {"latest_assembly_versions", "reference"},
-        "bacteria": {"latest_assembly_versions", "reference"},
-        "fungi": {"latest_assembly_versions", "reference"},
-        "invertebrate": {
-            "annotation_releases",
-            "latest_assembly_versions",
-            "reference",
-        },
-        "metagenomes": {"latest_assembly_versions"},
-        "plant": {"annotation_releases", "latest_assembly_versions", "reference"},
-        "plants": {"annotation_releases", "latest_assembly_versions", "reference"},
-        "protozoa": {"latest_assembly_versions", "reference"},
-        "unknown": {"latest_assembly_versions"},
-        "vertebrate_mammalian": {
-            "annotation_releases",
-            "latest_assembly_versions",
-            "reference",
-        },
-        "vertebrate_other": {
-            "annotation_releases",
-            "latest_assembly_versions",
-            "reference",
-        },
-        "viral": {"latest_assembly_versions"},
-    }
-    UNSUPPORTED_TAXA: ClassVar[set[str]] = {"mitochondrion", "plasmids", "plastid"}
-    # Determines how the assembly for a species is selected from the possible sources within the NCBI FTP directory.
-    # 'annotation_releases' directory, should exist for all eukaryotic species and contains assemblies annotated with different annotation versions and the annotation version can be specified by 'annotation_release'.
-    # 'latest_assembly_version' directory is available for all species and contains the latest assembly.
-    # 'reference' directory contains the reference genome. This is only available for a subset of species.
-    # 'auto' automatically selects an assembly source in the following order (if available): 'annotation_releases', 'latest_assembly_version'
-    ALLOWED_ASSEMBLY_SOURCES: ClassVar[set[str]] = {
-        "auto",
-        "annotation_releases",
-        "latest_assembly_versions",
-        "reference",
-    }
-
     def __init__(self, host: str, entity: NcbiGenomicEntity, ftp_util: FtpUtil):
-        """Constructor for AssemblyMode class."""
+        """Constructor for SpeciesMode class."""
         self.validate_and_set(entity)
 
         self.host = host
         self.ftp_util = ftp_util
 
+    @override
     def validate_and_set(self, entity: NcbiGenomicEntity) -> None:
         """
         Validate and initialize species mode parameters.
@@ -258,6 +270,7 @@ class SpeciesMode(NcbiDownloadMode):
         self.species = entity.species
         self.annotation_release = entity.annotation_release
 
+    @override
     def get_ftp_directory(self) -> tuple[str, str, str]:
         """
         Resolve the FTP directory and assembly metadata.
@@ -327,7 +340,7 @@ class SpeciesMode(NcbiDownloadMode):
         """
         if self.taxon is None:
             raise ConfigurationError("taxon cannot be none.")
-        available_sources = self.SUPPORTED_TAXA_SOURCES[self.taxon]
+        available_sources = GenomicDatabaseConfigNcbi.SUPPORTED_TAXA_SOURCES[self.taxon]
         if self.assembly_source != "auto":
             return self.assembly_source
         if "annotation_releases" in available_sources:
@@ -452,6 +465,7 @@ class SpeciesMode(NcbiDownloadMode):
 
         return assembly_accession, assembly_name
 
+    @override
     def _validate_taxon_and_source(self) -> None:
         """
         Validate given taxon and assembly source.
@@ -460,21 +474,21 @@ class SpeciesMode(NcbiDownloadMode):
         """
         if self.taxon is None:
             raise ConfigurationError("Taxon is not defined.")
-        if self.taxon in self.UNSUPPORTED_TAXA:
+        if self.taxon in GenomicDatabaseConfigNcbi.UNSUPPORTED_TAXA:
             raise ConfigurationError(f"Taxon '{self.taxon}' is not supported for automated NCBI downloads.")
-        if self.taxon not in self.SUPPORTED_TAXA_SOURCES:
-            supported_taxa = ", ".join(sorted(self.SUPPORTED_TAXA_SOURCES))
+        if self.taxon not in GenomicDatabaseConfigNcbi.SUPPORTED_TAXA_SOURCES:
+            supported_taxa = ", ".join(sorted(GenomicDatabaseConfigNcbi.SUPPORTED_TAXA_SOURCES))
             raise ConfigurationError(
                 f"Taxon '{self.taxon}' is not supported. Supported taxa are: {supported_taxa}."
             )
-        if self.assembly_source not in self.ALLOWED_ASSEMBLY_SOURCES:
-            allowed_sources = ", ".join(sorted(self.ALLOWED_ASSEMBLY_SOURCES))
+        if self.assembly_source not in GenomicDatabaseConfigNcbi.ALLOWED_ASSEMBLY_SOURCES:
+            allowed_sources = ", ".join(sorted(GenomicDatabaseConfigNcbi.ALLOWED_ASSEMBLY_SOURCES))
             raise ConfigurationError(
                 f"assembly_source '{self.assembly_source}' is not supported. "
                 f"Supported values are: {allowed_sources}."
             )
 
-        available_sources = self.SUPPORTED_TAXA_SOURCES[self.taxon]
+        available_sources = GenomicDatabaseConfigNcbi.SUPPORTED_TAXA_SOURCES[self.taxon]
         if self.assembly_source != "auto" and self.assembly_source not in available_sources:
             supported_sources = ", ".join(sorted(available_sources))
             raise ConfigurationError(
@@ -508,13 +522,6 @@ class SpeciesMode(NcbiDownloadMode):
         return entries
 
 
-class GenomicDatabaseConfigNcbi(GenomicDatabaseConfigBase):
-    name: ClassVar[str] = "ncbi"
-    host: ClassVar[str] = "ftp.ncbi.nlm.nih.gov"
-    base_path: ClassVar[str] = "/genomes/refseq"
-    checksums_filename: ClassVar[str] = "md5checksums.txt"
-
-
 class GenomicDatabaseDownloaderNcbi(GenomicDatabaseDownloaderBase[NcbiGenomicEntity]):
     """
     A class for downloading and processing genomic data files from the NCBI FTP server.
@@ -522,6 +529,11 @@ class GenomicDatabaseDownloaderNcbi(GenomicDatabaseDownloaderBase[NcbiGenomicEnt
     The `GenomicDatabaseDownloaderNcbi` class handles the retrieval of genomic data files, such as GFF, GTF, and FASTA, from the NCBI FTP server.
     It supports downloading, decompressing, and mapping chromosome names based on the specified taxon, species, and annotation release.
     The class also manages the correct retrieval paths and handles different versions and structures of NCBI directories.
+
+    To download files from NCBI the NcbiGenomicEntity configuration object is provided to :meth:fetch_genomic_entity. Since this class differs from the standard behavior of the
+    :meth:fetch_genomic_entity method, it is overridden. First the mode is determined, which
+    will be used to identify the genomic files to fetch. Then after the base :meth:fetch_genomic_entity, which internally calls the :meth:_get_entity_context, which uses :meth:_get_params
+    to query the file paths used for downloading. Afterwards the files are converted to map the NCBI Refsqe Accessions to chromosome names, here :meth:_get_params is used again to query the correct download path.
 
     :param dir_output: Local cache directory for downloaded files.
     :type dir_output: str
@@ -578,6 +590,7 @@ class GenomicDatabaseDownloaderNcbi(GenomicDatabaseDownloaderBase[NcbiGenomicEnt
 
         return file_digest(file_path) == expected_checksum
 
+    @override
     def fetch_genomic_entity(
         self,
         entity: NcbiGenomicEntity,
@@ -603,7 +616,7 @@ class GenomicDatabaseDownloaderNcbi(GenomicDatabaseDownloaderBase[NcbiGenomicEnt
         self.mode = self._get_mode(entity)
         self.mode._validate_taxon_and_source()
 
-        fetched_genomic_entity = super().fetch_genomic_entity(entity, files)
+        fetched_genomic_entity = super().fetch_genomic_entity(entity, files, sequence_nature)
 
         for file_type, file_path in fetched_genomic_entity["fetched_files"].items():
             remote_dir, _, mapping_file = self._get_params(file_type)

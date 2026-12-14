@@ -18,6 +18,7 @@ from typing import ClassVar, Generic, TypedDict, TypeVar, get_args
 import requests
 
 from oligo_designer_toolsuite._constants import _TYPES_FILE, _TYPES_FILE_SEQ
+from oligo_designer_toolsuite._exceptions import ConfigurationError
 
 
 @dataclass(frozen=True)
@@ -405,7 +406,9 @@ class GenomicDatabaseDownloaderBase(ABC, Generic[TGenomicEntity]):
         :type file_type: _TYPES_FILE
         """
         options = get_args(_TYPES_FILE)
-        assert file_type in options, f"File type not supported! '{file_type}' is not in {options}."
+
+        if file_type not in options:
+            raise ConfigurationError(f"File type not supported! '{file_type}' is not in {options}.")
 
     def _check_sequence_nature_type(self, sequence_nature: _TYPES_FILE_SEQ) -> None:
         """
@@ -415,6 +418,8 @@ class GenomicDatabaseDownloaderBase(ABC, Generic[TGenomicEntity]):
         :type sequence_nature: _TYPES_FILE_SEQ
         """
         options = get_args(_TYPES_FILE_SEQ)
-        assert (
-            sequence_nature in options
-        ), f"Sequence nature type not supported! '{sequence_nature}' is not in {options}."
+
+        if sequence_nature not in options:
+            raise ConfigurationError(
+                f"Sequence nature type not supported! '{sequence_nature}' is not in {options}."
+            )

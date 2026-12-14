@@ -106,7 +106,7 @@ class GenomicDatabaseDownloaderEnsembl(GenomicDatabaseDownloaderBase[GenomicEnti
             )
             remote_file_infos[file_type] = RemoteInfo(file_type_remote_dir, file_type_remote_filename)
 
-        genome_assembly = self._get_genome_assembly(remote_file_infos)
+        genome_assembly = self._get_genome_assembly_name(remote_file_infos)
 
         return GenomicEntityContext(
             remote_file_infos,
@@ -228,9 +228,9 @@ class GenomicDatabaseDownloaderEnsembl(GenomicDatabaseDownloaderBase[GenomicEnti
         match = re.search("\\.([^\\.]*)\\.", file_name)
         return match.group().replace(".", "") if match is not None else None
 
-    def _get_genome_assembly(self, remote_file_infos: dict[_TYPES_FILE, RemoteInfo]) -> str:
+    def _get_genome_assembly_name(self, remote_file_infos: dict[_TYPES_FILE, RemoteInfo]) -> str:
         """
-        Determine the genome assembly from resolved remote files.
+        Determine the genome assembly name from resolved remote files.
 
         FASTA files are preferred over GTF and GFF files.
 
