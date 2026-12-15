@@ -89,6 +89,9 @@ repository = "https://github.com/HelmholtzAI-Consultants-Munich/oligo-designer-t
 
 [tool.pytest.ini_options]
 filterwarnings = ["ignore::pytest.PytestUnraisableExceptionWarning"]
+markers = [
+  "network: tests that download data from remote servers (NCBI/Ensembl); deselect with -m \"not network\"",
+]
 
 [tool.black]
 line-length = 110

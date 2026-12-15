@@ -105,4 +105,4 @@ jobs:
         run: |
           conda activate test-env
 
-          pytest --disable-warnings -k "not FTPLoader"
+          pytest --disable-warnings -m "not network"

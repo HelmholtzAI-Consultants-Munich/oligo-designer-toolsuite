@@ -48,4 +48,4 @@ jobs:
         run: |
           conda activate test-env
 
-          pytest --disable-warnings tests/test_sequence_generator.py -k "FTPLoader"
+          pytest --disable-warnings tests/test_sequence_generator.py -m network

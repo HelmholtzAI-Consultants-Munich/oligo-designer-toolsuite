@@ -9,6 +9,7 @@ from abc import ABC, abstractmethod
 from typing import Any, Callable, Generic, cast
 from unittest.mock import patch
 
+import pytest
 from Bio import SeqIO
 
 from oligo_designer_toolsuite._exceptions import ConfigurationError
@@ -135,6 +136,7 @@ class GenomicDatabaseDownloaderDownloadBase(GenomicDatabaseDownloaderTestBase):
         _ = self.loader.fetch_genomic_entity(self.genomic_entity, ["fasta"])
 
 
+@pytest.mark.network
 class TestGenomicDatabaseDownloaderNCBICurrent(GenomicDatabaseDownloaderDownloadBase, unittest.TestCase):
     def setup_genomic_database_downloader(self) -> GenomicDatabaseDownloaderNcbi:
         return GenomicDatabaseDownloaderNcbi(self.tmp_path)
@@ -152,6 +154,7 @@ class TestGenomicDatabaseDownloaderNCBICurrent(GenomicDatabaseDownloaderDownload
         )
 
 
+@pytest.mark.network
 class TestGenomicDatabaseDownloaderNCBICurrentProkaryotes(
     GenomicDatabaseDownloaderDownloadBase, unittest.TestCase
 ):
@@ -171,6 +174,7 @@ class TestGenomicDatabaseDownloaderNCBICurrentProkaryotes(
         )
 
 
+@pytest.mark.network
 class TestGenomicDatabaseDownloaderEnsemblCurrent(GenomicDatabaseDownloaderDownloadBase, unittest.TestCase):
     def setup_genomic_database_downloader(self) -> GenomicDatabaseDownloaderEnsembl:
         return GenomicDatabaseDownloaderEnsembl(self.tmp_path)
@@ -541,6 +545,7 @@ class GenomicDatabaseDownloaderFilesBase(GenomicDatabaseDownloaderTestBase):
         self.assert_file_name_is_included(result["fetched_files"]["fasta"], self.get_correct_fasta())
 
 
+@pytest.mark.network
 class TestGenomicDatabaseDownloaderNCBIOldAnnotations(
     GenomicDatabaseDownloaderFilesBase,
     unittest.TestCase,
@@ -572,6 +577,7 @@ class TestGenomicDatabaseDownloaderNCBIOldAnnotations(
         return "GCF_000001405.40_GRCh38.p14_genomic.fna"
 
 
+@pytest.mark.network
 class TestGenomicDatabaseDownloaderNCBIAssemblyNumber(
     GenomicDatabaseDownloaderFilesBase,
     unittest.TestCase,
@@ -606,6 +612,7 @@ class TestGenomicDatabaseDownloaderNCBIAssemblyNumber(
         return "GCF_000068585.1_ASM6858v1_genomic.fna"
 
 
+@pytest.mark.network
 class TestGenomicDatabaseDownloaderEnsemblOldAnnotations(
     GenomicDatabaseDownloaderFilesBase, unittest.TestCase
 ):
