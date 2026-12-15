@@ -366,7 +366,6 @@ class HcrProbeDesigner:
     def assemble_hybridization_probes(
         self,
         oligo_database: OligoDatabase,
-        hybridization_probe_parameters: dict,
         codebook: pd.DataFrame,
         initiator_table: pd.DataFrame,
     ) -> OligoDatabase:
@@ -392,10 +391,6 @@ class HcrProbeDesigner:
         :param oligo_database: Database returned by :py:meth:`design_target_probes`.
             This database is updated with the assembled HCR probe sequences.
         :type oligo_database: OligoDatabase
-        :param hybridization_probe_parameters: Settings from the
-            ``hybridization_probes`` section of the pipeline config, including the
-            linker sequence.
-        :type hybridization_probe_parameters: dict
         :param codebook: Table returned by :py:meth:`design_initiators`. Rows are
             target regions and columns are barcode bits.
         :type codebook: pd.DataFrame
@@ -405,8 +400,6 @@ class HcrProbeDesigner:
         :return: Database with left and right HCR probe sequences added.
         :rtype: OligoDatabase
         """
-        linker_sequence = hybridization_probe_parameters["linker_sequence"]
-
         region_ids = list(oligo_database.database.keys())
 
         oligo_database.set_database_sequence_types(
@@ -414,7 +407,8 @@ class HcrProbeDesigner:
                 "sequence_target",
                 "sequence_oligo_L",
                 "sequence_oligo_R",
-                "sequence_linker",
+                "sequence_linker_L",
+                "sequence_linker_R",
                 "sequence_initiator_L",
                 "sequence_initiator_R",
                 "sequence_hybridization_probe_L",
@@ -428,6 +422,9 @@ class HcrProbeDesigner:
             # Weight-1 (one-hot) codebook: the single active bit supplies both L and R initiator halves.
             sequence_initiator_L = initiator_table.loc[bits, "initiator_L_sequence"].iloc[0]
             sequence_initiator_R = initiator_table.loc[bits, "initiator_R_sequence"].iloc[0]
+            linker_sequence_L = initiator_table.loc[bits, "linker_L_sequence"].iloc[0]
+            linker_sequence_R = initiator_table.loc[bits, "linker_R_sequence"].iloc[0]
+            amplifier = initiator_table.loc[bits, "amplifier"].iloc[0]
 
             probe_ids = list(oligo_database.database[region_id].keys())
             new_properties: dict[str, dict[str, str]] = {probe_id: {} for probe_id in probe_ids}
@@ -451,13 +448,15 @@ class HcrProbeDesigner:
                     region_id=region_id,
                     oligo_id=probe_id,
                 )
-                new_properties[probe_id]["sequence_linker"] = linker_sequence
+                new_properties[probe_id]["amplifier"] = amplifier
+                new_properties[probe_id]["sequence_linker_L"] = linker_sequence_L
+                new_properties[probe_id]["sequence_linker_R"] = linker_sequence_R
                 new_properties[probe_id]["sequence_initiator_L"] = sequence_initiator_L
                 new_properties[probe_id]["sequence_initiator_R"] = sequence_initiator_R
 
                 new_properties[probe_id]["sequence_hybridization_probe_L"] = (
                     sequence_initiator_L
-                    + linker_sequence
+                    + linker_sequence_L
                     + format_sequence(
                         database=oligo_database,
                         property="oligo_L",
@@ -473,7 +472,7 @@ class HcrProbeDesigner:
                         region_id=region_id,
                         oligo_id=probe_id,
                     )
-                    + linker_sequence
+                    + linker_sequence_R
                     + sequence_initiator_R
                 )
 
@@ -528,7 +527,9 @@ class HcrProbeDesigner:
                 "transcript_id",
                 "exon_number",
                 "sequence_target",
-                "sequence_linker",
+                "amplifier",
+                "sequence_linker_L",
+                "sequence_linker_R",
                 "sequence_initiator_L",
                 "sequence_initiator_R",
                 "sequence_hybridization_probe_L",
@@ -1362,8 +1363,19 @@ class InitiatorDesigner:
                 table=initiator_table,
                 codebook=codebook,
                 source=initiator_table_source,
-                required_columns=["initiator_L_sequence", "initiator_R_sequence"],
-                sequence_columns=["initiator_L_sequence", "initiator_R_sequence"],
+                required_columns=[
+                    "initiator_L_sequence",
+                    "initiator_R_sequence",
+                    "linker_L_sequence",
+                    "linker_R_sequence",
+                    "amplifier",
+                ],
+                sequence_columns=[
+                    "initiator_L_sequence",
+                    "initiator_R_sequence",
+                    "linker_L_sequence",
+                    "linker_R_sequence",
+                ],
             )
 
 
@@ -1479,7 +1491,6 @@ def hcr_probe_designer(config: HcrProbeDesignerConfig) -> None:
     - ``target_probes``: candidate generation, sequence filters, specificity filters,
       and probe set selection.
     - ``initiator_probes``: codebook and initiator table settings.
-    - ``hybridization_probes``: linker sequence used during probe assembly.
 
     Files written under ``dir_output``:
 
@@ -1521,7 +1532,6 @@ def hcr_probe_designer(config: HcrProbeDesignerConfig) -> None:
 
     hybridization_probe_database = pipeline.assemble_hybridization_probes(
         oligo_database=target_probe_database,
-        hybridization_probe_parameters=config_dict["hybridization_probes"],
         codebook=codebook,
         initiator_table=initiator_table,
     )

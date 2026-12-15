@@ -35,7 +35,6 @@ from oligo_designer_toolsuite.config._oligo_specificity_filters import (
     SpecificityBlastnSeedregionSiteFilterConfig,
 )
 from oligo_designer_toolsuite.config._parameter_types import (
-    DRNA,
     CodebookFile,
     GapSequenceLength,
     InitiatorTableFile,
@@ -185,19 +184,6 @@ class InitiatorProbes(BaseModel):
 
 
 ############################################
-# Hybridization probes
-############################################
-
-
-class HybridizationProbes(BaseModel):
-    """HCR hybridization-probe assembly settings (currently only the linker between target binding and initiator)."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    linker_sequence: DRNA = Field(description=desc.LINKER_SEQUENCE)
-
-
-############################################
 # Top level
 ############################################
 
@@ -211,7 +197,6 @@ class HcrProbeDesignerConfigBase(BaseModel):
     schema_version: Literal[2]
     target_probes: TargetProbes
     initiator_probes: InitiatorProbes
-    hybridization_probes: HybridizationProbes
 
 
 class HcrProbeDesignerConfig(HcrProbeDesignerConfigBase):

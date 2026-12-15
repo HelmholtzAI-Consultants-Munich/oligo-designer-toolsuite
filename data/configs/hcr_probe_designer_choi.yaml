@@ -14,7 +14,9 @@ required_parameters:
       - data/genomic_regions/gene_annotation_source-NCBI_species-Homo_sapiens_annotation_release-110_genome_assemly-GRCh38.fna
 
 ##### TARGET PROBES PARAMETERS #####
-# All following parameters are default parameters taken from TBD
+# Probe architecture and hybridization conditions are taken from Choi et al. (2018); property
+# thresholds are inferred from the 663 published split-initiator probe sequences (SM S4.2 and
+# S4.4-S4.9); specificity settings have no basis in the paper and follow the ODT defaults.
 
 target_probes:
   oligo_generation:
@@ -24,32 +26,32 @@ target_probes:
 
   property_filters:
     isoform_consensus_filter:
-      enabled: true
+      enabled: false
       isoform_consensus: 0
 
     hard_masked_sequences_filter:
       enabled: true
 
     soft_masked_sequences_filter:
-      enabled: false
+      enabled: true
 
     homopolymeric_runs_filter:
       enabled: true
       homopolymeric_base_n:
-        A: 4
-        T: 4
-        C: 4
-        G: 4
+        A: 6
+        T: 6
+        C: 6
+        G: 6
 
     GC_content_filter:
       enabled: true
-      GC_content_min: 40
-      GC_content_max: 65
+      GC_content_min: 25
+      GC_content_max: 80
 
     Tm_filter:
       enabled: true
-      Tm_min: 50
-      Tm_max: 80
+      Tm_min: 37
+      Tm_max: 70
 
     secondary_structure_filter:
       enabled: true
@@ -59,7 +61,7 @@ target_probes:
   specificity_filters:
     specificity_blastn_filter:
       enabled: true
-      junction_region_size: 0
+      junction_region_size: 14
       blastn_search_parameters:
         "-task": blastn
         "-perc_identity": 100
@@ -67,7 +69,7 @@ target_probes:
         "-word_size": 10
         "-dust": "no"
         "-soft_masking": "false"
-        "-max_target_seqs": 10
+        "-max_target_seqs": 500
         "-max_hsps": 1000
       blastn_hit_parameters:
         hit_criterion: coverage
@@ -79,19 +81,19 @@ target_probes:
         "-task": blastn
         "-perc_identity": 100
         "-strand": minus
-        "-word_size": 7
+        "-word_size": 11
         "-dust": "no"
         "-soft_masking": "false"
-        "-max_target_seqs": 10
+        "-max_target_seqs": 5000
       blastn_hit_parameters:
-        hit_criterion: coverage
-        value: 90
+        hit_criterion: min_alignment_length
+        value: 14
 
   probe_set_selection:
     independent_set_selection:
       n_sets: 1
-      set_size_min: 10
-      set_size_opt: 25
+      set_size_min: 5
+      set_size_opt: 20
       distance_between_probes: 2
       n_attempts_graph: 50
       n_attempts_clique_enum: 50
@@ -107,21 +109,30 @@ target_probes:
       tmm_table: DNA_TMM1
       imm_table: DNA_IMM1
       de_table: DNA_DE1
-      dnac1: 25
-      dnac2: 25
-      saltcorr: 0
-      Na: 50
+      dnac1: 4
+      dnac2: 0
+      saltcorr: 5
+      Na: 975
       K: 0
       Tris: 0
       Mg: 0
       dNTPs: 0
     Tm_chem_correction_parameters:
-      enabled: false
+      enabled: true
+      parameters:
+        DMSO: 0
+        DMSOfactor: 0.75
+        fmd: 30
+        fmdfactor: 0.65
+        fmdmethod: 1
+        GC: null
     Tm_salt_correction_parameters:
       enabled: false
 
 ##### INITIATOR PROBES PARAMETERS #####
-# All following parameters are default parameters taken from TBD
+# Taken from Choi et al. (2018): the 18 nt initiator halves and the per-amplifier linkers, read
+# from all 472 split-initiator probe pairs in SM S4.2 and S4.4-S4.9, which give one consistent
+# combination per amplifier. The codebook and its one-hot bit scheme have no basis in the paper.
 
 initiator_probes:
   codebook:
@@ -129,13 +140,7 @@ initiator_probes:
     codebook_file: data/functional_oligos/example_hcr_codebook.tsv
   initiator_table:
     source: load
-    initiator_table_file: data/functional_oligos/example_hcr_initiators.tsv
-
-##### HYBRIDIZATION PROBES PARAMETERS #####
-# All following parameters are default parameters taken from TBD
-
-hybridization_probes:
-  linker_sequence: AA
+    initiator_table_file: data/functional_oligos/hcr_initiators_choi.tsv
 
 
 ############################
@@ -145,9 +150,9 @@ hybridization_probes:
 schema_version: 2
 
 metadata:
-  protocol: HCR
-  source_default_parameters: https://example.com/
-  name_default_parameters: TBD
+  protocol: HCR v3.0
+  source_default_parameters: https://doi.org/10.1242/dev.165753
+  name_default_parameters: Choi et al. 2018, in situ HCR v3.0
 
 general:
   n_jobs: 4
