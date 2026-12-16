@@ -59,6 +59,7 @@ dependencies = [
   "pandas>=2.2,<3",
   "pydantic>=2.12.5,<3",
   "pyyaml>=6.0,<7",
+  "requests >=2.32, <3",
   "scipy>=1.13,<2",
   "seqfold>=0.9,<1",
 ]
@@ -88,6 +89,9 @@ repository = "https://github.com/HelmholtzAI-Consultants-Munich/oligo-designer-t
 
 [tool.pytest.ini_options]
 filterwarnings = ["ignore::pytest.PytestUnraisableExceptionWarning"]
+markers = [
+  "network: tests that download data from remote servers (NCBI/Ensembl); deselect with -m \"not network\"",
+]
 
 [tool.black]
 line-length = 110
@@ -122,5 +126,7 @@ module = [
   "joblib_progress.*",
   "biopython.*",
   "Bio.*",
+  "hashlib.*",
+  "requests.*"
 ]
 ignore_missing_imports = true

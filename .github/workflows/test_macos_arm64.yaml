@@ -47,7 +47,7 @@ jobs:
       max-parallel: 6
 
       matrix:
-        os: [macos-14]
+        os: [macos-latest]
         python-version: ${{ fromJSON(needs.matrix.outputs.python-versions) }}
 
     defaults:
@@ -105,4 +105,4 @@ jobs:
         run: |
           conda activate test-env
 
-          pytest --disable-warnings -k "not FTPLoader"
+          pytest --disable-warnings -m "not network"
