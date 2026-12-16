@@ -2,15 +2,12 @@
 # imports
 ############################################
 
-import datetime
 import gzip
 import hashlib
-import os
 import re
 import shutil
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from email.utils import formatdate, parsedate_to_datetime
 from ftplib import FTP
 from pathlib import Path
 from typing import ClassVar, Generic, TypedDict, TypeVar, get_args
@@ -44,12 +41,6 @@ class GenomicEntityContext:
     annotation_release: str
     genome_assembly: str
     accession: str | None  # Ensembl doesn't use GCF/GCA accessions in filenames
-
-
-class FetchedFiles(TypedDict):
-    gtf: str | None
-    gff: str | None
-    fasta: str | None
 
 
 class FetchedGenomicEntity(TypedDict):
@@ -103,10 +94,6 @@ class FtpUtil:
         """
         Downloads a remote file if it changed.
 
-        This function avoids redownloads if the file is already present and up
-        to date. Since compressed files are deleted after extraction, this acts
-        as a caching solution for genomic downloads.
-
         :param dir: Remote directory containing the file.
         :type dir: str
         :param remote_filename: Name of the remote file.
@@ -124,40 +111,21 @@ class FtpUtil:
         file_path = (self.cache_dir / self.name / f"{url_hash}-{remote_filename}").resolve()
         file_path.parent.mkdir(parents=True, exist_ok=True)
 
-        headers: dict[str, str] = {}
-
-        # Check whether the file was downloaded before
-        if file_path.exists():
-            mtime = file_path.stat().st_mtime
-            headers["if-modified-since"] = formatdate(mtime, usegmt=True)
-
-        with requests.get(url, headers=headers, stream=True) as response:
+        with requests.get(url, stream=True) as response:
             response.raise_for_status()
 
-            if response.status_code == requests.codes.not_modified:
-                # Local file is already up-to-date
-                return file_path
+            # Download the remote file
+            with open(file_path, "wb") as f:
+                for chunk in response.iter_content(chunk_size=self.DOWNLOAD_CHUNK_SIZE):
+                    f.write(chunk)
 
-            if response.status_code == requests.codes.ok:
-                # Download the remote file
-                with open(file_path, "wb") as f:
-                    for chunk in response.iter_content(chunk_size=self.DOWNLOAD_CHUNK_SIZE):
-                        f.write(chunk)
-
-                # Set local modification time to remote's 'last-modified' to use for future requests
-                if last_modified := response.headers.get("last-modified"):
-                    new_mtime = parsedate_to_datetime(last_modified).timestamp()
-                    os.utime(
-                        file_path,
-                        times=(datetime.datetime.now().timestamp(), new_mtime),
-                    )
         return file_path
 
 
 TGenomicEntity = TypeVar("TGenomicEntity")
 
 
-class GenomicDatabaseConfigBase:
+class GenomicDatabaseConfigConstantsBase:
     name: ClassVar[str]
     host: ClassVar[str]
     base_path: ClassVar[str]
@@ -170,9 +138,6 @@ class GenomicDatabaseDownloaderBase(ABC, Generic[TGenomicEntity]):
     Base class for downloading genomic data and postprocessing downloaded files.
 
     This class serves as the base interface for genomic databases such as Ensembl and NCBI and should not be used directly.
-
-    For details on the caching procedure see "Caching FASTA Files" in the
-    developer documentation.
 
     :param cache_dir: Path to the local directory used as a download cache.
     :type cache_dir: pathlib.Path | None
@@ -214,8 +179,6 @@ class GenomicDatabaseDownloaderBase(ABC, Generic[TGenomicEntity]):
         Download a remote file and process it as needed.
 
         Processing includes optional checksum verification and extraction of gzip-compressed files.
-
-        Since ``expected_checksum`` is part of the caching key and checksum files are not cached, a redownload will occur whenever the checksum changes.
 
         :param dir: Remote directory containing the to-be-downloaded file.
         :type dir: str
@@ -334,11 +297,11 @@ class GenomicDatabaseDownloaderBase(ABC, Generic[TGenomicEntity]):
     def fetch_genomic_entity(
         self,
         entity: TGenomicEntity,
-        files: list[_TYPES_FILE] | None = None,
-        sequence_nature: _TYPES_FILE_SEQ = "dna",
+        files: list[_TYPES_FILE],
+        sequence_nature: _TYPES_FILE_SEQ,
     ) -> FetchedGenomicEntity:
         """
-        Fetch a genomic entity from cache or download it.
+        Fetch a genomic entity.
 
         :param entity: Genomic entity to fetch.
         :type entity: TGenomicEntity
@@ -353,9 +316,6 @@ class GenomicDatabaseDownloaderBase(ABC, Generic[TGenomicEntity]):
         :raises RuntimeError: If a download fails.
         :raises RuntimeError: If checksum verification fails.
         """
-
-        if files is None:
-            files = ["fasta", "gtf"]
 
         # Obtain GenomicEntityContext (file names, location, etc.) using subclass-specific implementation
         context = self._get_entity_context(entity, files, sequence_nature)

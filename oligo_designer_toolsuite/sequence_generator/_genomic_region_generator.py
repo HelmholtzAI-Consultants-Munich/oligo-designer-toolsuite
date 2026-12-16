@@ -1391,7 +1391,7 @@ class NcbiGenomicRegionGenerator(CustomGenomicRegionGenerator):
         )
 
         downloader = GenomicDatabaseDownloaderNcbi(self.dir_output)
-        fetched_genomic_entity = downloader.fetch_genomic_entity(genomic_entity)
+        fetched_genomic_entity = downloader.fetch_genomic_entity(genomic_entity, ["fasta", "gtf"], "dna")
 
         annotation_file = fetched_genomic_entity["fetched_files"]["gtf"]
         annotation_release = fetched_genomic_entity["annotation_release"]
@@ -1448,7 +1448,7 @@ class EnsemblGenomicRegionGenerator(CustomGenomicRegionGenerator):
         genomic_entity = GenomicEntity(None, species, annotation_release)
 
         downloader = GenomicDatabaseDownloaderEnsembl(self.dir_output)
-        fetched_genomic_entity = downloader.fetch_genomic_entity(genomic_entity)
+        fetched_genomic_entity = downloader.fetch_genomic_entity(genomic_entity, ["fasta", "gtf"], "dna")
 
         annotation_file = fetched_genomic_entity["fetched_files"]["gtf"]
         annotation_release = fetched_genomic_entity["annotation_release"]

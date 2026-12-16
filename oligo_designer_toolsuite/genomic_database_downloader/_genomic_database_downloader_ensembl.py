@@ -7,8 +7,9 @@ from typing import ClassVar
 from typing_extensions import override
 
 from oligo_designer_toolsuite._constants import _TYPES_FILE, _TYPES_FILE_SEQ
+from oligo_designer_toolsuite._exceptions import ConfigurationError
 from oligo_designer_toolsuite.genomic_database_downloader._genomic_database_downloader_base import (
-    GenomicDatabaseConfigBase,
+    GenomicDatabaseConfigConstantsBase,
     GenomicDatabaseDownloaderBase,
     GenomicEntity,
     GenomicEntityContext,
@@ -16,7 +17,7 @@ from oligo_designer_toolsuite.genomic_database_downloader._genomic_database_down
 )
 
 
-class GenomicDataBaseConfigEnsembl(GenomicDatabaseConfigBase):
+class GenomicDataBaseConfigConstantsEnsembl(GenomicDatabaseConfigConstantsBase):
     name: ClassVar[str] = "ensembl"
     host: ClassVar[str] = "ftp.ensembl.org"
     base_path: ClassVar[str] = "/pub"
@@ -38,10 +39,10 @@ class GenomicDatabaseDownloaderEnsembl(GenomicDatabaseDownloaderBase[GenomicEnti
 
     """A genomic database to interface with Ensembl."""
 
-    name: ClassVar[str] = GenomicDataBaseConfigEnsembl.name
-    host: ClassVar[str] = GenomicDataBaseConfigEnsembl.host
-    base_path: ClassVar[str] = GenomicDataBaseConfigEnsembl.base_path
-    checksums_filename: ClassVar[str] = GenomicDataBaseConfigEnsembl.checksums_filename
+    name: ClassVar[str] = GenomicDataBaseConfigConstantsEnsembl.name
+    host: ClassVar[str] = GenomicDataBaseConfigConstantsEnsembl.host
+    base_path: ClassVar[str] = GenomicDataBaseConfigConstantsEnsembl.base_path
+    checksums_filename: ClassVar[str] = GenomicDataBaseConfigConstantsEnsembl.checksums_filename
 
     def __init__(self, dir_output: str) -> None:
         """Constructor for the  the GenomicDatabaseDownloaderEnsembl class."""
@@ -106,7 +107,9 @@ class GenomicDatabaseDownloaderEnsembl(GenomicDatabaseDownloaderBase[GenomicEnti
             )
             remote_file_infos[file_type] = RemoteInfo(file_type_remote_dir, file_type_remote_filename)
 
-        genome_assembly = self._get_genome_assembly_name(remote_file_infos)
+        genome_assembly = self._get_genome_assembly_name(
+            remote_file_infos, annotation_release, entity.species
+        )
 
         return GenomicEntityContext(
             remote_file_infos,
@@ -158,6 +161,9 @@ class GenomicDatabaseDownloaderEnsembl(GenomicDatabaseDownloaderBase[GenomicEnti
         else:
             return self._get_gtf_or_gff_params(species, annotation_release, file_type)
 
+    def _get_release_folder(self, annotation_release: str) -> str:
+        return f"pub/release-{annotation_release}"
+
     def _get_fasta_params(
         self, sequence_nature: _TYPES_FILE_SEQ, species: str, annotation_release: str
     ) -> tuple[str, str]:
@@ -174,9 +180,7 @@ class GenomicDatabaseDownloaderEnsembl(GenomicDatabaseDownloaderBase[GenomicEnti
         :rtype: tuple[str, str]
         """
 
-        ftp_directory = (
-            f"pub/release-{annotation_release}/{self.file_type_folder['fasta']}/{species}/{sequence_nature}/"
-        )
+        ftp_directory = f"{self._get_release_folder(annotation_release)}/{self.file_type_folder['fasta']}/{species}/{sequence_nature}/"
         if sequence_nature == "dna":
             ftp_file = (
                 f"{species.capitalize()}.{self.assembly_name_placeholder}.{self.file_type_ending['fasta']}"
@@ -228,7 +232,9 @@ class GenomicDatabaseDownloaderEnsembl(GenomicDatabaseDownloaderBase[GenomicEnti
         match = re.search("\\.([^\\.]*)\\.", file_name)
         return match.group().replace(".", "") if match is not None else None
 
-    def _get_genome_assembly_name(self, remote_file_infos: dict[_TYPES_FILE, RemoteInfo]) -> str:
+    def _parse_genome_assembly_name_from_file_names(
+        self, remote_file_infos: dict[_TYPES_FILE, RemoteInfo]
+    ) -> str:
         """
         Determine the genome assembly name from resolved remote files.
 
@@ -239,7 +245,6 @@ class GenomicDatabaseDownloaderEnsembl(GenomicDatabaseDownloaderBase[GenomicEnti
         :return: Genome assembly identifier.
         :rtype: str
         """
-
         # Prefer assembly parsed from sequence; assembly parsed from annotation as fallback
         file_type_priority: list[_TYPES_FILE] = ["fasta", "gtf", "gff"]
 
@@ -251,4 +256,68 @@ class GenomicDatabaseDownloaderEnsembl(GenomicDatabaseDownloaderBase[GenomicEnti
             if assembly_from_annotation is not None:
                 return assembly_from_annotation
 
-        return "unknown"
+        raise ConfigurationError(
+            f"Could not resolve assembly metadata from files {remote_file_infos} on Ensembl FTP."
+        )
+
+    def _parse_genome_assembly_name_from_summary_file(self, annotation_release: str, species: str) -> str:
+        """
+        Determine the genome assembly name from the `species_EnsemblVertebrates.txt` included in Ensembl releases >= 96.
+
+        :param annotation_release: The annotation release of the requested genomic entity
+        :type annotation_release: str
+        :param species: The species the assembly name should belong to.
+        :type species: str
+        :return: Genome assembly identifier.
+        :rtype: str
+        """
+
+        base_dir = self._get_release_folder(annotation_release)
+        summary_file = self._download_and_process(base_dir, "species_EnsemblVertebrates.txt", None)
+
+        with open(summary_file) as f:
+
+            for line in f:
+                line_splitted = line.split("\t")
+
+                if len(line_splitted) <= 4:
+                    continue
+
+                if line_splitted[1].lower() == species.lower():
+                    return line_splitted[4].strip()
+
+        raise ConfigurationError(
+            f"Could not resolve assembly metadata for annotation release {annotation_release} and species {species} on Ensembl FTP."
+        )
+
+    def _get_genome_assembly_name(
+        self, remote_file_infos: dict[_TYPES_FILE, RemoteInfo], annotation_release: str, species: str
+    ) -> str:
+        """
+        Determine the genome assembly name.
+
+        Since annotation release 96 the `species_EnsemblVertebrates.txt` file is available which is used to find the genome assembly of a species.
+        For annotation releases pre 96, the file name parsing approach is used.
+
+        This leads to a small inconvenience, since the assembly parsed from the summary file is more specific e.g. returns `GRCh38.p13` instead of
+        `GRCh38` for release 108.
+
+        :param remote_file_infos: Mapping of file types to remote file metadata.
+        :type remote_file_infos: dict[_TYPES_FILE, RemoteInfo]
+        :param annotation_release: The annotation release of the requested genomic entity
+        :type annotation_release: str
+        :param species: The species the assembly name should belong to.
+        :type species: str
+        :return: Genome assembly identifier.
+        :rtype: str
+        """
+
+        try:
+            annotation_release_number = int(annotation_release)
+        except ValueError:
+            raise ConfigurationError(f"Annotation release {annotation_release} is not a number") from None
+
+        if annotation_release_number < 96:
+            return self._parse_genome_assembly_name_from_file_names(remote_file_infos)
+        else:
+            return self._parse_genome_assembly_name_from_summary_file(annotation_release, species)

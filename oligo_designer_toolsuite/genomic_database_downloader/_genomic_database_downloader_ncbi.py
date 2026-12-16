@@ -16,7 +16,7 @@ from oligo_designer_toolsuite._exceptions import ConfigurationError
 from oligo_designer_toolsuite.genomic_database_downloader._genomic_database_downloader_base import (
     FetchedGenomicEntity,
     FtpUtil,
-    GenomicDatabaseConfigBase,
+    GenomicDatabaseConfigConstantsBase,
     GenomicDatabaseDownloaderBase,
     GenomicEntityContext,
     RemoteInfo,
@@ -35,7 +35,7 @@ class NcbiGenomicEntity:
     assembly_source: str | None
 
 
-class GenomicDatabaseConfigNcbi(GenomicDatabaseConfigBase):
+class GenomicDatabaseConfigConstantsNcbi(GenomicDatabaseConfigConstantsBase):
     name: ClassVar[str] = "ncbi"
     host: ClassVar[str] = "ftp.ncbi.nlm.nih.gov"
     base_path: ClassVar[str] = "/genomes/refseq"
@@ -340,7 +340,7 @@ class SpeciesMode(NcbiDownloadMode):
         """
         if self.taxon is None:
             raise ConfigurationError("taxon cannot be none.")
-        available_sources = GenomicDatabaseConfigNcbi.SUPPORTED_TAXA_SOURCES[self.taxon]
+        available_sources = GenomicDatabaseConfigConstantsNcbi.SUPPORTED_TAXA_SOURCES[self.taxon]
         if self.assembly_source != "auto":
             return self.assembly_source
         if "annotation_releases" in available_sources:
@@ -474,21 +474,21 @@ class SpeciesMode(NcbiDownloadMode):
         """
         if self.taxon is None:
             raise ConfigurationError("Taxon is not defined.")
-        if self.taxon in GenomicDatabaseConfigNcbi.UNSUPPORTED_TAXA:
+        if self.taxon in GenomicDatabaseConfigConstantsNcbi.UNSUPPORTED_TAXA:
             raise ConfigurationError(f"Taxon '{self.taxon}' is not supported for automated NCBI downloads.")
-        if self.taxon not in GenomicDatabaseConfigNcbi.SUPPORTED_TAXA_SOURCES:
-            supported_taxa = ", ".join(sorted(GenomicDatabaseConfigNcbi.SUPPORTED_TAXA_SOURCES))
+        if self.taxon not in GenomicDatabaseConfigConstantsNcbi.SUPPORTED_TAXA_SOURCES:
+            supported_taxa = ", ".join(sorted(GenomicDatabaseConfigConstantsNcbi.SUPPORTED_TAXA_SOURCES))
             raise ConfigurationError(
                 f"Taxon '{self.taxon}' is not supported. Supported taxa are: {supported_taxa}."
             )
-        if self.assembly_source not in GenomicDatabaseConfigNcbi.ALLOWED_ASSEMBLY_SOURCES:
-            allowed_sources = ", ".join(sorted(GenomicDatabaseConfigNcbi.ALLOWED_ASSEMBLY_SOURCES))
+        if self.assembly_source not in GenomicDatabaseConfigConstantsNcbi.ALLOWED_ASSEMBLY_SOURCES:
+            allowed_sources = ", ".join(sorted(GenomicDatabaseConfigConstantsNcbi.ALLOWED_ASSEMBLY_SOURCES))
             raise ConfigurationError(
                 f"assembly_source '{self.assembly_source}' is not supported. "
                 f"Supported values are: {allowed_sources}."
             )
 
-        available_sources = GenomicDatabaseConfigNcbi.SUPPORTED_TAXA_SOURCES[self.taxon]
+        available_sources = GenomicDatabaseConfigConstantsNcbi.SUPPORTED_TAXA_SOURCES[self.taxon]
         if self.assembly_source != "auto" and self.assembly_source not in available_sources:
             supported_sources = ", ".join(sorted(available_sources))
             raise ConfigurationError(
@@ -539,10 +539,10 @@ class GenomicDatabaseDownloaderNcbi(GenomicDatabaseDownloaderBase[NcbiGenomicEnt
     :type dir_output: str
     """
 
-    name: ClassVar[str] = GenomicDatabaseConfigNcbi.name
-    host: ClassVar[str] = GenomicDatabaseConfigNcbi.host
-    base_path: ClassVar[str] = GenomicDatabaseConfigNcbi.base_path
-    checksums_filename: ClassVar[str] = GenomicDatabaseConfigNcbi.checksums_filename
+    name: ClassVar[str] = GenomicDatabaseConfigConstantsNcbi.name
+    host: ClassVar[str] = GenomicDatabaseConfigConstantsNcbi.host
+    base_path: ClassVar[str] = GenomicDatabaseConfigConstantsNcbi.base_path
+    checksums_filename: ClassVar[str] = GenomicDatabaseConfigConstantsNcbi.checksums_filename
 
     ALLOWED_MODES: set[str] = {"species", "assembly"}
 
@@ -594,8 +594,8 @@ class GenomicDatabaseDownloaderNcbi(GenomicDatabaseDownloaderBase[NcbiGenomicEnt
     def fetch_genomic_entity(
         self,
         entity: NcbiGenomicEntity,
-        files: list[_TYPES_FILE] | None = None,
-        sequence_nature: _TYPES_FILE_SEQ = "dna",
+        files: list[_TYPES_FILE],
+        sequence_nature: _TYPES_FILE_SEQ,
     ) -> FetchedGenomicEntity:
         """
         Fetch a genomic entity from cache or download it.

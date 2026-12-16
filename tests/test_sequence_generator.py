@@ -133,7 +133,7 @@ class GenomicDatabaseDownloaderDownloadBase(GenomicDatabaseDownloaderTestBase):
         shutil.rmtree(self.tmp_path)
 
     def test_download(self) -> None:
-        _ = self.loader.fetch_genomic_entity(self.genomic_entity, ["fasta"])
+        _ = self.loader.fetch_genomic_entity(self.genomic_entity, ["fasta"], "dna")
 
 
 @pytest.mark.network
@@ -329,7 +329,7 @@ class TestGenomicDatabaseDownloaderNCBIUnitBehavior(unittest.TestCase):
         )
 
         with self.assertRaises(ConfigurationError):
-            self.loader.fetch_genomic_entity(entity)
+            self.loader.fetch_genomic_entity(entity, ["fasta", "gtf"], "dna")
 
     def test_unsupported_taxon_is_rejected(self) -> None:
         entity = NcbiGenomicEntity(
@@ -343,7 +343,7 @@ class TestGenomicDatabaseDownloaderNCBIUnitBehavior(unittest.TestCase):
         )
 
         with self.assertRaises(ConfigurationError):
-            self.loader.fetch_genomic_entity(entity)
+            self.loader.fetch_genomic_entity(entity, ["fasta", "gtf"], "dna")
 
     def test_unknown_taxon_is_rejected(self) -> None:
         entity = NcbiGenomicEntity(
@@ -357,7 +357,7 @@ class TestGenomicDatabaseDownloaderNCBIUnitBehavior(unittest.TestCase):
         )
 
         with self.assertRaises(ConfigurationError):
-            self.loader.fetch_genomic_entity(entity)
+            self.loader.fetch_genomic_entity(entity, ["fasta", "gtf"], "dna")
 
     def test_assembly_source_incompatible_with_taxon_is_rejected(self) -> None:
         entity = NcbiGenomicEntity(
@@ -371,7 +371,7 @@ class TestGenomicDatabaseDownloaderNCBIUnitBehavior(unittest.TestCase):
         )
 
         with self.assertRaises(ConfigurationError):
-            self.loader.fetch_genomic_entity(entity)
+            self.loader.fetch_genomic_entity(entity, ["fasta", "gtf"], "dna")
 
     def test_numeric_release_is_rejected_for_latest_assembly_versions(self) -> None:
         entity = NcbiGenomicEntity(
@@ -385,7 +385,7 @@ class TestGenomicDatabaseDownloaderNCBIUnitBehavior(unittest.TestCase):
         )
 
         with self.assertRaises(ConfigurationError):
-            self.loader.fetch_genomic_entity(entity)
+            self.loader.fetch_genomic_entity(entity, ["fasta", "gtf"], "dna")
 
     def test_current_annotation_release_uses_first_entry(self) -> None:
         entity = NcbiGenomicEntity(
@@ -517,10 +517,7 @@ class GenomicDatabaseDownloaderFilesBase(GenomicDatabaseDownloaderTestBase):
         assert file_path.find(expected_file_name) > -1, "error: wrong file downloaded"
 
     def test_metadata_loader(self) -> None:
-        result = self.loader.fetch_genomic_entity(
-            self.entity,
-            files=["fasta"],
-        )
+        result = self.loader.fetch_genomic_entity(self.entity, ["fasta"], "dna")
 
         annotation_release, assembly_name = self.get_correct_metadata()
 
@@ -529,18 +526,12 @@ class GenomicDatabaseDownloaderFilesBase(GenomicDatabaseDownloaderTestBase):
         assert result["genome_assembly"] == assembly_name, "error: wrong assembly retrieved"
 
     def test_gtf_loader(self) -> None:
-        result = self.loader.fetch_genomic_entity(
-            self.entity,
-            files=["gtf"],
-        )
+        result = self.loader.fetch_genomic_entity(self.entity, ["gtf"], "dna")
 
         self.assert_file_name_is_included(result["fetched_files"]["gtf"], self.get_correct_gtf())
 
     def test_fasta_loader(self) -> None:
-        result = self.loader.fetch_genomic_entity(
-            self.entity,
-            files=["fasta"],
-        )
+        result = self.loader.fetch_genomic_entity(self.entity, ["fasta"], "dna")
 
         self.assert_file_name_is_included(result["fetched_files"]["fasta"], self.get_correct_fasta())
 
@@ -624,7 +615,7 @@ class TestGenomicDatabaseDownloaderEnsemblOldAnnotations(
 
     def get_correct_metadata(self) -> tuple[str, str]:
         annotation_release = "108"
-        assembly_name = "GRCh38"
+        assembly_name = "GRCh38.p13"
 
         return annotation_release, assembly_name
 
